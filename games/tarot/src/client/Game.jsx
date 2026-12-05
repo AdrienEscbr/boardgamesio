@@ -11,6 +11,7 @@ import { Button, IconButton, Sheet } from '@bgio/ui/components/ui.jsx';
 import Icon from '@bgio/ui/components/Icon.jsx';
 import { toast } from '@bgio/ui/components/Toaster.jsx';
 import SettingsSheet from '@bgio/ui/components/SettingsSheet.jsx';
+import LeaveSheet from '@bgio/ui/components/LeaveSheet.jsx';
 import { useToastPlacement } from '@bgio/ui/components/Toaster.jsx';
 import Card from './Card.jsx';
 import Seat from './Seat.jsx';
@@ -384,6 +385,7 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
                   Reprendre
                 </button>
               )}
+              <button type="button" className="paused-leave" onClick={() => setSheet('leave')}><Icon name="logout" size={16} strokeWidth={2.2} /> Quitter la partie</button>
             </motion.div>
           </motion.div>
         )}
@@ -516,19 +518,9 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
         </div>
       </SettingsSheet>
       <RulesSheet open={sheet === 'rules'} onClose={() => setSheet('menu')} />
-      <Sheet
-        open={sheet === 'leave'}
-        onClose={() => setSheet(null)}
-        title="Quitter la partie ?"
-        footer={(
-          <>
-            <Button variant="ghost" onClick={() => setSheet(null)}>Annuler</Button>
-            <Button variant="danger" onClick={() => navigate('/')}>Quitter</Button>
-          </>
-        )}
-      >
-        <p className="sheet-lead">Votre place est gardée : vous pourrez revenir depuis l’accueil. En votre absence, vos décisions seront prises automatiquement.</p>
-      </Sheet>
+      <LeaveSheet open={sheet === 'leave'} onClose={() => setSheet(null)} room={room} onLeave={() => navigate('/')}>
+        Votre place est gardée : vous pourrez revenir depuis l’accueil. En votre absence, vos décisions seront prises automatiquement.
+      </LeaveSheet>
     </div>
   );
 }

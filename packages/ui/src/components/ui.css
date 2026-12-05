@@ -240,3 +240,24 @@
   text-transform: uppercase;
   color: var(--text-3);
 }
+
+/* ---- leave sheet (shared by every game) ---- */
+.leave-sheet__text { color: var(--text-2); margin: 0 0 var(--space-3); }
+.leave-sheet__alone {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--danger) 10%, transparent);
+  color: var(--text);
+}
+.leave-sheet__actions { display: flex; flex-direction: column; gap: var(--space-2); }
+
+/* "Leave" link on every game's pause overlay: takes the colour of the card it sits on. */
+.paused-leave {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  margin-top: var(--space-1); padding: var(--space-2) var(--space-3);
+  border: 0; border-radius: var(--radius-full); background: transparent;
+  color: inherit; opacity: 0.72; font: inherit; font-size: var(--text-sm); cursor: pointer;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+.paused-leave:hover { opacity: 1; background: color-mix(in oklab, currentColor 10%, transparent); }
+.paused-leave:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: 2px; }

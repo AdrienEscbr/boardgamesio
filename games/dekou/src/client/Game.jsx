@@ -5,10 +5,11 @@ import { useApp, serverNow } from '@bgio/ui/lib/store.js';
 import { act as sendAction, call } from '@bgio/ui/lib/socket.js';
 import { errorMessage } from '@bgio/ui/lib/i18n.js';
 import { haptic, sound } from '@bgio/ui/lib/feedback.js';
-import { Avatar, Button, IconButton, Sheet } from '@bgio/ui/components/ui.jsx';
+import { Avatar, Button, IconButton } from '@bgio/ui/components/ui.jsx';
 import Icon from '@bgio/ui/components/Icon.jsx';
 import { toast, useToastPlacement } from '@bgio/ui/components/Toaster.jsx';
 import SettingsSheet from '@bgio/ui/components/SettingsSheet.jsx';
+import LeaveSheet from '@bgio/ui/components/LeaveSheet.jsx';
 import { BOX_COLS, COLS, ROWS, emptyInRow, enclosedHoles, inBox, isEnclosed, neighbours, settleBoard } from '../engine/game.js';
 import { blipHTML, cellHTML, crackedHTML, craterHTML, cubeHTML, dieHTML, echoHTML, pieceNode, shellHTML, weakHTML } from './pieces.js';
 import RulesSheet from './RulesSheet.jsx';
@@ -867,6 +868,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
               <strong>Cessez-le-feu</strong>
               <span>{isHost ? 'Les chronos et les robots sont arrêtés.' : `${nameOf(room.hostId)} a mis la partie en pause.`}</span>
               {isHost && <button type="button" className="dk-btn dk-btn--fire" onClick={togglePause} autoFocus><Icon name="play" size={18} strokeWidth={2.4} /> Reprendre</button>}
+              <button type="button" className="paused-leave" onClick={() => setSheet('leave')}><Icon name="logout" size={16} strokeWidth={2.2} /> Quitter la partie</button>
             </motion.div>
           </motion.div>
         )}
@@ -887,19 +889,9 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         </div>
       </SettingsSheet>
       <RulesSheet open={sheet === 'rules'} onClose={() => setSheet(null)} />
-      <Sheet
-        open={sheet === 'leave'}
-        onClose={() => setSheet(null)}
-        title="Quitter la partie ?"
-        footer={(
-          <>
-            <Button variant="ghost" onClick={() => setSheet(null)}>Annuler</Button>
-            <Button variant="danger" onClick={() => navigate('/')}>Quitter</Button>
-          </>
-        )}
-      >
-        <p className="sheet-lead">Votre place est gardée : vous pourrez revenir depuis l’accueil. En votre absence, vos lancers seront joués d’une main tremblante.</p>
-      </Sheet>
+      <LeaveSheet open={sheet === 'leave'} onClose={() => setSheet(null)} room={room} onLeave={() => navigate('/')}>
+        Votre place est gardée : vous pourrez revenir depuis l’accueil. En votre absence, vos lancers seront joués d’une main tremblante.
+      </LeaveSheet>
     </div>
   );
 }

@@ -960,6 +960,7 @@ export default function Table({ view, names, onAct, turnClock, windowClock, now 
               <strong>Partie en pause</strong>
               <span className="dt-paused__text">{paused.by ? `${paused.by} a mis la partie en pause.` : 'Les chronos et les robots sont arrêtés.'}</span>
               {paused.canResume && <button type="button" className="dt-btn is-gold" onClick={onResume} autoFocus><Icon name="play" size={16} strokeWidth={2.6} /> Reprendre</button>}
+              <button type="button" className="paused-leave" onClick={paused.onLeave}><Icon name="logout" size={16} strokeWidth={2.2} /> Quitter la partie</button>
             </motion.div>
           </motion.div>
         )}

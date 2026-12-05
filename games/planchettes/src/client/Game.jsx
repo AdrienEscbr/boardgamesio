@@ -6,8 +6,10 @@ import { act as sendAction, call } from '@bgio/ui/lib/socket.js';
 import { errorMessage } from '@bgio/ui/lib/i18n.js';
 import { haptic, sound } from '@bgio/ui/lib/feedback.js';
 import { Avatar, Button, IconButton, Sheet, Spinner } from '@bgio/ui/components/ui.jsx';
+import Icon from '@bgio/ui/components/Icon.jsx';
 import { toast, useToastPlacement } from '@bgio/ui/components/Toaster.jsx';
 import SettingsSheet from '@bgio/ui/components/SettingsSheet.jsx';
+import LeaveSheet from '@bgio/ui/components/LeaveSheet.jsx';
 import RulesSheet from './RulesSheet.jsx';
 import { createScene, loadPhysics } from './world.js';
 import { MODE_LABELS, REFUSALS, THING } from './i18n.js';
@@ -303,6 +305,7 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
               <strong>Partie en pause</strong>
               <span className="pl-paused__text">{isHost ? 'Le chrono est arrêté et la table est figée.' : `${nameOf(room.hostId)} a mis la partie en pause.`}</span>
               {isHost && <Button variant="primary" icon="play" onClick={togglePause} autoFocus>Reprendre</Button>}
+              <button type="button" className="paused-leave" onClick={() => setSheet('leave')}><Icon name="logout" size={16} strokeWidth={2.2} /> Quitter la partie</button>
             </motion.div>
           </motion.div>
         )}
@@ -330,19 +333,9 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
         </div>
       </SettingsSheet>
       <RulesSheet open={sheet === 'rules'} onClose={() => setSheet(null)} />
-      <Sheet
-        open={sheet === 'leave'}
-        onClose={() => setSheet(null)}
-        title="Quitter la partie ?"
-        footer={(
-          <>
-            <Button variant="ghost" onClick={() => setSheet(null)}>Annuler</Button>
-            <Button variant="danger" onClick={() => navigate('/')}>Quitter</Button>
-          </>
-        )}
-      >
-        <p className="sheet-lead">Votre place est gardée : vous pourrez revenir depuis l’accueil. {free ? 'La construction continue sans vous.' : 'En votre absence, vos tours sont perdus au chrono.'}</p>
-      </Sheet>
+      <LeaveSheet open={sheet === 'leave'} onClose={() => setSheet(null)} room={room} onLeave={() => navigate('/')}>
+        Votre place est gardée : vous pourrez revenir depuis l’accueil. {free ? 'La construction continue sans vous.' : 'En votre absence, vos tours sont perdus au chrono.'}
+      </LeaveSheet>
       <Sheet
         open={sheet === 'clear'}
         onClose={() => setSheet(null)}
