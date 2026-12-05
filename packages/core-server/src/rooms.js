@@ -284,6 +284,19 @@ export class RoomManager {
     this._changed(room);
   }
 
+  /**
+   * The last human still at the table leaves and ends the game: the room is deleted
+   * instead of waiting for players who are away (they lose their seat).
+   */
+  end(roomId, playerId) {
+    const room = this.get(roomId);
+    if (!room.members.includes(playerId)) throw new GameError('NOT_IN_ROOM');
+    if (room.status !== 'playing') throw new GameError('NO_GAME');
+    const othersHere = room.members.some((id) => id !== playerId && !this.isBot(room, id) && this.isPresent(room, id));
+    if (othersHere) throw new GameError('OTHERS_PRESENT');
+    this._delete(room);
+  }
+
   // ---- game actions -------------------------------------------------------
 
   act(roomId, playerId, action) {

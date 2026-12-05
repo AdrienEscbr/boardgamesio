@@ -23,6 +23,7 @@ const messages = {
   NOT_IN_GAME: 'Vous ne participez pas à cette partie.',
   NOT_YOUR_TURN: 'Ce n’est pas votre tour.',
   GAME_PAUSED: 'La partie est en pause.',
+  OTHERS_PRESENT: 'D’autres joueurs sont encore à la table : la partie continue sans vous.',
 };
 
 /** @param {Record<string, string | ((details: any) => string)>} map */

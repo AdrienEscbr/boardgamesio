@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ALPHABET, analyzeMove } from '../engine/index.js';
 import { useApp } from '@bgio/ui/lib/store.js';
-import { act } from '@bgio/ui/lib/socket.js';
+import { act, call } from '@bgio/ui/lib/socket.js';
 import { errorMessage } from '@bgio/ui/lib/i18n.js';
 import { MOVE_ERRORS } from './i18n.js';
 import { haptic, sound } from '@bgio/ui/lib/feedback.js';
@@ -13,6 +13,7 @@ import Icon from '@bgio/ui/components/Icon.jsx';
 import { toast } from '@bgio/ui/components/Toaster.jsx';
 import Confetti from '@bgio/ui/components/Confetti.jsx';
 import SettingsSheet from '@bgio/ui/components/SettingsSheet.jsx';
+import LeaveSheet from '@bgio/ui/components/LeaveSheet.jsx';
 import RulesSheet from './RulesSheet.jsx';
 import Board from './Board.jsx';
 import Rack from './Rack.jsx';
@@ -31,7 +32,10 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
   const me = useApp((s) => s.session?.playerId);
   const game = room.game;
   const rack = useMemo(() => game.myRack ?? [], [game.myRack]);
-  const myTurn = !readOnly && game.status === 'playing' && game.currentPlayerId === me;
+  const live = !readOnly && game.status === 'playing';
+  const isHost = room.hostId === me;
+  const hostPaused = !!room.turn?.pausedByHost;
+  const myTurn = live && game.currentPlayerId === me && !hostPaused;
   const wide = useMediaQuery('(min-width: 1024px)');
   const finePointer = useMediaQuery('(pointer: fine)');
 
@@ -308,6 +312,15 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
     }
   };
 
+  const togglePause = async () => {
+    try {
+      await call(hostPaused ? 'room:resume' : 'room:pause', { roomId: room.id });
+      haptic('light');
+    } catch (e) {
+      toast({ title: errorMessage(e.code, e.details), tone: 'error' });
+    }
+  };
+
   const toggleZoom = () => setZoom((z) => (z > 1 ? 1 : 1.7));
 
   const recallOrShuffle = () => {
@@ -355,6 +368,7 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
   const currentName = nameOf(game.currentPlayerId);
   let status;
   if (readOnly) status = { text: 'Plateau final' };
+  else if (hostPaused) status = { text: isHost ? 'Partie en pause.' : `${nameOf(room.hostId)} a mis la partie en pause.` };
   else if (!(previewPending ?? pending).length) {
     status = myTurn
       ? { text: finePointer ? 'À vous ! Glissez des lettres, ou cliquez une case et tapez.' : 'À vous ! Glissez des lettres sur le plateau.', tone: 'accent' }
@@ -385,6 +399,7 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
           <div className="side-head">
             <IconButton icon="settings" label="Réglages" onClick={() => setSheet('menu')} />
             <span className="side-head__title">Salon <strong>{room.id}</strong></span>
+            {isHost && live && <IconButton icon={hostPaused ? 'play' : 'pause'} label={hostPaused ? 'Reprendre la partie' : 'Mettre en pause'} onClick={togglePause} className="side-head__pause" />}
           </div>
           <Players room={room} me={me} />
           <div className="bag-card">
@@ -398,6 +413,7 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
       ) : (
         <header className="game__top">
           <Players room={room} me={me} compact />
+          {isHost && live && <IconButton icon={hostPaused ? 'play' : 'pause'} label={hostPaused ? 'Reprendre la partie' : 'Mettre en pause'} onClick={togglePause} />}
           <IconButton icon="settings" label="Réglages" onClick={() => setSheet('menu')} />
         </header>
       )}
@@ -503,6 +519,20 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
       </AnimatePresence>
 
       <AnimatePresence>
+        {hostPaused && live && (
+          <motion.div key="pause" className="paused" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="status">
+            <motion.div className="paused__card" initial={{ scale: 0.92, y: 10 }} animate={{ scale: 1, y: 0 }} transition={{ type: 'spring', bounce: 0.3, duration: 0.45 }}>
+              <Icon name="pause" size={28} />
+              <strong className="paused__title">Partie en pause</strong>
+              <span className="paused__text">{isHost ? 'Les chronos et les robots sont arrêtés.' : `${nameOf(room.hostId)} a mis la partie en pause.`}</span>
+              {isHost && <Button variant="primary" icon="play" onClick={togglePause} autoFocus>Reprendre</Button>}
+              <button type="button" className="paused-leave" onClick={() => setSheet('leave')}><Icon name="logout" size={16} strokeWidth={2.2} /> Quitter la partie</button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {celebration && (
           <motion.div
             key={celebration.key}
@@ -551,15 +581,9 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
         confirmLabel="Passer"
         onConfirm={() => run('pass')}
       />
-      <ConfirmSheet
-        open={sheet === 'leave'}
-        onClose={() => setSheet(null)}
-        title="Quitter la partie ?"
-        body="Votre place est gardée : vous pourrez revenir depuis l’accueil tant que la partie n’est pas terminée. En votre absence, vos tours seront passés."
-        confirmLabel="Quitter"
-        tone="danger"
-        onConfirm={() => { navigate('/'); return true; }}
-      />
+      <LeaveSheet open={sheet === 'leave'} onClose={() => setSheet(null)} room={room} onLeave={() => navigate('/')}>
+        Votre place est gardée : vous pourrez revenir depuis l’accueil tant que la partie n’est pas terminée. En votre absence, vos tours seront passés.
+      </LeaveSheet>
       <Sheet open={sheet === 'history'} onClose={() => setSheet(null)} title="Historique">
         <History room={room} me={me} onLocate={() => setSheet(null)} />
       </Sheet>
@@ -567,6 +591,11 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
         <div className="settings__group">
           <span className="eyebrow">Partie · salon {room.id}</span>
           <Button variant="secondary" icon="book" onClick={() => setSheet('rules')}>Règles du jeu</Button>
+          {isHost && live && (
+            <Button variant="secondary" icon={hostPaused ? 'play' : 'pause'} onClick={() => { setSheet(null); togglePause(); }}>
+              {hostPaused ? 'Reprendre la partie' : 'Mettre la partie en pause'}
+            </Button>
+          )}
           {readOnly
             ? <Button variant="secondary" icon="back" onClick={() => { setSheet(null); onExitBoard?.(); }}>Retour aux résultats</Button>
             : <Button variant="danger" icon="logout" onClick={() => setSheet('leave')}>Quitter la partie</Button>}

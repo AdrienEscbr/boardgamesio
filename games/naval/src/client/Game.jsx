@@ -7,10 +7,11 @@ import { act as sendAction, call } from '@bgio/ui/lib/socket.js';
 import { errorMessage } from '@bgio/ui/lib/i18n.js';
 import { haptic, sound } from '@bgio/ui/lib/feedback.js';
 import { useMediaQuery } from '@bgio/ui/lib/useMediaQuery.js';
-import { Avatar, Button, IconButton, Sheet } from '@bgio/ui/components/ui.jsx';
+import { Avatar, Button, IconButton } from '@bgio/ui/components/ui.jsx';
 import Icon from '@bgio/ui/components/Icon.jsx';
 import { toast, useToastPlacement } from '@bgio/ui/components/Toaster.jsx';
 import SettingsSheet from '@bgio/ui/components/SettingsSheet.jsx';
+import LeaveSheet from '@bgio/ui/components/LeaveSheet.jsx';
 import Board from './Board.jsx';
 import PlacementBoard from './Placement.jsx';
 import RulesSheet from './RulesSheet.jsx';
@@ -110,6 +111,7 @@ function Frame({ room, readOnly, onExitBoard, title, children }) {
                   <Icon name="play" size={18} strokeWidth={2.4} /> Reprendre
                 </button>
               )}
+              <button type="button" className="paused-leave" onClick={() => setSheet('leave')}><Icon name="logout" size={16} strokeWidth={2.2} /> Quitter la partie</button>
             </motion.div>
           </motion.div>
         )}
@@ -130,19 +132,9 @@ function Frame({ room, readOnly, onExitBoard, title, children }) {
         </div>
       </SettingsSheet>
       <RulesSheet open={sheet === 'rules'} onClose={() => setSheet(null)} />
-      <Sheet
-        open={sheet === 'leave'}
-        onClose={() => setSheet(null)}
-        title="Quitter la partie ?"
-        footer={(
-          <>
-            <Button variant="ghost" onClick={() => setSheet(null)}>Annuler</Button>
-            <Button variant="danger" onClick={() => navigate('/')}>Quitter</Button>
-          </>
-        )}
-      >
-        <p className="sheet-lead">Votre place est gardée : vous pourrez revenir depuis l’accueil. En votre absence, vos tirs seront joués automatiquement.</p>
-      </Sheet>
+      <LeaveSheet open={sheet === 'leave'} onClose={() => setSheet(null)} room={room} onLeave={() => navigate('/')}>
+        Votre place est gardée : vous pourrez revenir depuis l’accueil. En votre absence, vos tirs seront joués automatiquement.
+      </LeaveSheet>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { haptic, sound } from '@bgio/ui/lib/feedback.js';
 import { Button, IconButton, Sheet } from '@bgio/ui/components/ui.jsx';
 import { toast, useToastPlacement } from '@bgio/ui/components/Toaster.jsx';
 import SettingsSheet from '@bgio/ui/components/SettingsSheet.jsx';
+import LeaveSheet from '@bgio/ui/components/LeaveSheet.jsx';
 import Table from './Table.jsx';
 import RulesSheet from './RulesSheet.jsx';
 import ScoreTable from './ScoreTable.jsx';
@@ -74,7 +75,7 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
         turnClock={turn}
         now={serverNow}
         readOnly={!playing}
-        paused={hostPaused && playing ? { by: isHost ? null : names[room.hostId], canResume: isHost } : null}
+        paused={hostPaused && playing ? { by: isHost ? null : names[room.hostId], canResume: isHost, onLeave: () => setSheet('leave') } : null}
         onResume={togglePause}
         finishedAction={readOnly ? <button type="button" className="ct-btn is-gold" onClick={onExitBoard}>Retour aux résultats</button> : null}
       />
@@ -98,19 +99,9 @@ export default function Game({ room, readOnly = false, onExitBoard }) {
       <Sheet open={sheet === 'scores'} onClose={() => setSheet(null)} title="Scores des manches" size="lg">
         <ScoreTable view={view} names={names} me={me} />
       </Sheet>
-      <Sheet
-        open={sheet === 'leave'}
-        onClose={() => setSheet(null)}
-        title="Quitter la partie ?"
-        footer={(
-          <>
-            <Button variant="ghost" onClick={() => setSheet(null)}>Annuler</Button>
-            <Button variant="danger" onClick={() => navigate('/')}>Quitter</Button>
-          </>
-        )}
-      >
-        <p className="sheet-lead">Votre place est gardée : vous pourrez revenir depuis l’accueil. En votre absence, un robot joue pour vous avec ce que vous aviez vu.</p>
-      </Sheet>
+      <LeaveSheet open={sheet === 'leave'} onClose={() => setSheet(null)} room={room} onLeave={() => navigate('/')}>
+        Votre place est gardée : vous pourrez revenir depuis l’accueil. En votre absence, un robot joue pour vous avec ce que vous aviez vu.
+      </LeaveSheet>
     </div>
   );
 }

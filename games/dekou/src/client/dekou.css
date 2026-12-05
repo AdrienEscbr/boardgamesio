@@ -258,7 +258,7 @@
 .dk-stamp.is-good { color: var(--ok); }
 
 /* ---------------- pause ---------------- */
-.dk-paused { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(15, 18, 10, 0.55); backdrop-filter: blur(2px); }
+.dk-paused { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(15, 18, 10, 0.55); backdrop-filter: blur(2px); }
 .dk-paused__card { display: grid; gap: 10px; justify-items: center; padding: 22px 26px; text-align: center; background: var(--olive-2); border: 2px solid var(--brass); border-radius: 3px; color: var(--ink); }
 .dk-paused__card strong { font-family: var(--stencil); font-size: 22px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass); }
 .dk-paused__card span { font-size: 13px; color: var(--ink-2); }

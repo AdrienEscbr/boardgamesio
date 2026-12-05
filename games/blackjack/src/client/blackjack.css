@@ -504,7 +504,7 @@
 }
 
 /* host pause */
-.bj-paused { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; background: rgba(5, 8, 18, 0.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.bj-paused { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(5, 8, 18, 0.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .bj-paused__card { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-6) var(--space-8); border-radius: var(--radius-xl); background: rgba(14, 18, 34, 0.95); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 30px 60px -20px rgba(0, 0, 0, 0.7); text-align: center; color: var(--ink); }
 .bj-paused__card strong { font-family: var(--font-display); font-size: var(--text-2xl); }
 .bj-paused__text { color: var(--ink-2); margin-bottom: var(--space-3); }

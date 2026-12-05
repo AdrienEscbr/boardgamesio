@@ -328,6 +328,41 @@ test('the host can pause and resume a game; nothing moves meanwhile', async () =
   host.close(); guest.close();
 });
 
+test('the last human at the table can leave and end the game', async () => {
+  const host = await connect();
+  const guest = await connect();
+  const { room } = await host.call('room:create', { gameId: 'race' });
+  await guest.call('room:join', { roomId: room.id });
+  await host.call('room:addBot', { roomId: room.id });
+  assert.equal((await host.call('room:end', { roomId: room.id })).error, 'NO_GAME');
+  await host.call('room:start', { roomId: room.id });
+
+  // The guest is still at the table: the game cannot be ended under their feet.
+  assert.equal((await host.call('room:end', { roomId: room.id })).error, 'OTHERS_PRESENT');
+
+  // Once the guest has left (seat kept, but away), the host alone may end it, whoever is host.
+  await guest.call('room:leave', { roomId: room.id });
+  await host.nextState((s) => s.players.some((p) => p.id === guest.session.playerId && !p.connected));
+  assert.equal((await host.call('room:end', { roomId: room.id })).ok, true);
+  assert.equal((await guest.call('room:join', { roomId: room.id })).error, 'ROOM_NOT_FOUND');
+  assert.equal((await host.call('session:get')).session.activeGames.length, 0);
+  host.close(); guest.close();
+});
+
+test('a guest who is the last one at the table can end the game too', async () => {
+  const host = await connect();
+  const guest = await connect();
+  const { room } = await host.call('room:create', { gameId: 'race' });
+  await guest.call('room:join', { roomId: room.id });
+  await host.call('room:start', { roomId: room.id });
+  host.close();
+  await guest.nextState((s) => s.players.some((p) => p.id === host.session.playerId && !p.connected));
+  assert.equal((await guest.call('room:end', { roomId: room.id })).ok, true);
+  const stranger = await connect();
+  assert.equal((await stranger.call('room:end', { roomId: room.id })).error, 'ROOM_NOT_FOUND');
+  guest.close(); stranger.close();
+});
+
 test('lobby: a reload keeps the place, staying away loses it, the host role moves on', async () => {
   const host = await connect();
   const guest = await connect();
