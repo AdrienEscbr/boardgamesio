@@ -115,6 +115,10 @@ export function decide(view, level = 'normal', rng = Math.random) {
         const score = Math.min(...goals.map((g) => distance(d, g)));
         if (score < bestScore) { bestScore = score; best = [d]; } else if (score === bestScore) best.push(d);
       }
+      // Nothing worth reaching this turn, but the module I am in is: stay and ask there.
+      // (Not where I asked last time: the same question would bring the same answer.)
+      const askedHere = view.suggestions.findLast((x) => x.by === view.me)?.room === pos;
+      if (!answer && bestScore > 0 && know.file.room.includes(pos) && !askedHere) return { type: 'pass' };
       return { type: 'move', to: pickOne(best, rng) };
     }
     case 'suggest':

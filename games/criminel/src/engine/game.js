@@ -187,7 +187,9 @@ export function startOptions(game, p) {
  *                                 hypothesis names the module I am in
  *   accuse { suspect, weapon, room }   in the core, at 'start' or 'accuse'
  *   show { card }                 'refute', the responder: the card shown to the asker
- *   pass                          'move' (stay), 'suggest', 'accuse': end the turn
+ *   pass                          'move': stay where I am (in a module, I may then make a
+ *                                 hypothesis there; in the core, accuse); 'suggest', 'accuse':
+ *                                 end the turn
  *   continue                      anyone, between two turns: I have taken my notes
  *   autoNext { on }               anyone, any time: do not wait for me between turns
  */
@@ -226,8 +228,11 @@ export function act(game, playerId, action, { rng = Math.random } = {}) {
     case 'accuse': accuse(game, p, action); break;
     case 'pass': {
       if (!['move', 'suggest', 'accuse'].includes(game.step)) throw new GameError('WRONG_STEP');
-      log(game, { type: 'pass', playerId });
-      endTurn(game);
+      if (game.step === 'move') stay(game, p);
+      else {
+        log(game, { type: 'pass', playerId });
+        endTurn(game);
+      }
       break;
     }
     default:
@@ -245,11 +250,26 @@ function roll(game, p, rng) {
   log(game, { type: 'roll', playerId: p.id, die });
   if (!cells.size && !areas.size) {
     log(game, { type: 'stuck', playerId: p.id });
-    endTurn(game);
+    afterStaying(game, p);
     return;
   }
   game.reach = { cells: Object.fromEntries(cells), areas: Object.fromEntries(areas) };
   game.step = 'move';
+}
+
+/** Not moving after the roll: in a module, a hypothesis there is still possible. */
+function stay(game, p) {
+  game.reach = null;
+  log(game, { type: 'stay', playerId: p.id, at: posOf(game, p) });
+  afterStaying(game, p);
+}
+
+function afterStaying(game, p) {
+  const at = posOf(game, p);
+  game.reach = null;
+  if (isModule(at)) game.step = 'suggest';
+  else if (at === CORE) game.step = 'accuse';
+  else endTurn(game);
 }
 
 function tube(game, p) {

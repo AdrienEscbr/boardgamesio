@@ -23,6 +23,7 @@ export default function RulesSheet({ open, onClose }) {
           <ul>
             <li>Tout l’équipage part du <strong>noyau central</strong>. <strong>Lancez le dé</strong> et avancez d’au plus autant de cases dans les couloirs (pas en diagonale, pas à travers un autre joueur). Les cases et modules accessibles s’allument.</li>
             <li>Entrer dans un module par une porte arrête le déplacement. On ne ressort pas d’un module pour y rentrer dans le même tour.</li>
+            <li>Après le dé, vous pouvez aussi <strong>rester dans votre module</strong> pour y refaire une hypothèse (ou rester au noyau pour accuser).</li>
             <li>Depuis un module d’angle, un <strong>tube de maintenance</strong> mène directement au module d’angle opposé, à la place du dé.</li>
           </ul>
         </section>

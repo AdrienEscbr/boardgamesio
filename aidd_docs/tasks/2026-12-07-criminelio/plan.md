@@ -129,3 +129,6 @@ Page `/#/dev/criminel` (`?auto` : je suis joué par un robot ; `&fast` : robots 
   - Côté socle, `pending.waitFor` : la pause n'attend pas les joueurs absents, et elle dure au plus 90 s (`WAIT_NOTES_MS`).
 - **Calepin pendant une hypothèse** (2026-12-08) : un bouton « Calepin » dans le compositeur (et la touche N). Pendant qu'on compose ou qu'on réfute, le calepin s'ouvre sans voile, au-dessus du dock, qui reste utilisable. Les lignes du suspect, de l'arme et du module choisis sont surlignées.
 - **Plus de minuterie cachée sur « Continuer »** : la table attend sans limite le clic des joueurs présents. Il reste seulement un filet de sécurité de 15 min (`WAIT_NOTES_MS`) pour un joueur resté connecté mais parti. Les absents ne sont toujours pas attendus.
+- **Rester dans son module** (choix d'Adrien, 2026-12-08) : constat de départ, les modules voisins sont à 4-7 cases, donc avec un dé on n'atteint un autre module qu'environ 1 tour sur 3.
+  - Après le dé, « Rester » dans un module mène à l'hypothèse sur place. Au noyau, il mène à l'accusation. Dans un couloir, il finit le tour. Un joueur bloqué dans un module a droit aussi à l'hypothèse.
+  - Les robots restent quand le module peut encore être celui du dossier et qu'aucun autre n'est à portée. Ils ne restent pas là où ils viennent de demander : sinon, les robots faciles répétaient la même hypothèse sans fin.

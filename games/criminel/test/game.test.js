@@ -274,7 +274,8 @@ test('between two turns the table waits for every human to be ready; robots neve
   const game = createGame({ playerIds: ['A', 'B', 'R'], botIds: ['R'], rng: zero });
   const first = game.turn;
   plugin.act(game, first, { type: 'roll' }, { rng: zero });
-  plugin.act(game, first, { type: 'pass' }, { rng: zero });
+  plugin.act(game, first, { type: 'pass' }, { rng: zero }); // stays in the core…
+  plugin.act(game, first, { type: 'pass' }, { rng: zero }); // …and does not accuse
   assert.deepEqual(viewFor(game, 'A').waiting, { ready: [], for: ['A', 'B'] });
   const pause = plugin.pending(game);
   assert.deepEqual(pause.waitFor, ['A', 'B']);
@@ -298,6 +299,7 @@ test('between two turns the table waits for every human to be ready; robots neve
   const next = game.turn;
   plugin.act(game, next, { type: 'roll' }, { rng: zero });
   plugin.act(game, next, { type: 'pass' }, { rng: zero });
+  plugin.act(game, next, { type: 'pass' }, { rng: zero });
   assert.deepEqual(plugin.pending(game).waitFor, ['A']);
   // The platform stops waiting (too long, or A is away).
   plugin.advance(game);
@@ -306,6 +308,7 @@ test('between two turns the table waits for every human to be ready; robots neve
   const third = game.turn;
   plugin.act(game, third, { type: 'roll' }, { rng: zero });
   plugin.act(game, third, { type: 'pass' }, { rng: zero });
+  plugin.act(game, third, { type: 'pass' }, { rng: zero });
   plugin.act(game, 'A', { type: 'autoNext', on: true }, { rng: zero });
   assert.equal(game.waiting, null);
   // A table of robots never waits.
@@ -313,4 +316,31 @@ test('between two turns the table waits for every human to be ready; robots neve
   plugin.act(bots, bots.turn, { type: 'roll' }, { rng: zero });
   plugin.act(bots, bots.turn, { type: 'pass' }, { rng: zero });
   assert.equal(bots.waiting, null);
+});
+
+test('staying in a module after the roll still allows a hypothesis there; in the core, an accusation', () => {
+  const game = rig(3, { A: ['vega'], B: ['oxygen'], C: ['tanaka'] });
+  game.pawns.vega = 'lab';
+  act(game, 'A', { type: 'roll' }, { rng: zero });
+  assert.equal(game.step, 'move');
+  act(game, 'A', { type: 'pass' });
+  assert.equal(game.turn, 'A');
+  assert.equal(game.step, 'suggest');
+  assert.equal(game.pawns.vega, 'lab');
+  assert.equal(game.log.at(-1).type, 'stay');
+  act(game, 'A', { type: 'suggest', suspect: 'okafor', weapon: 'rivet' }, { rng: zero });
+  assert.equal(game.suggestions.at(-1).room, 'lab');
+  // In the core: stay, then accuse (or pass).
+  const g2 = rig(3, { A: ['vega'], B: ['oxygen'], C: ['tanaka'] });
+  act(g2, 'A', { type: 'roll' }, { rng: zero });
+  act(g2, 'A', { type: 'pass' });
+  assert.equal(g2.step, 'accuse');
+  act(g2, 'A', { type: 'pass' });
+  assert.equal(g2.turn, 'B');
+  // In a corridor: staying ends the turn.
+  const g3 = rig(3, { A: ['vega'], B: ['oxygen'], C: ['tanaka'] });
+  g3.pawns.vega = 5 * 19 + 3;
+  act(g3, 'A', { type: 'roll' }, { rng: zero });
+  act(g3, 'A', { type: 'pass' });
+  assert.equal(g3.turn, 'B');
 });

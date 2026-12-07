@@ -497,8 +497,12 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         });
         t += 700;
       } else if (e.type === 'stuck') {
-        later(at, () => announce({ kind: 'muted', playerId: id, title: says(id, 'êtes bloqué', 'est bloqué'), caption: 'Aucune case libre : le tour passe.' }));
+        const where = v.pawns[who?.suspect];
+        later(at, () => announce({ kind: 'muted', playerId: id, title: says(id, 'êtes bloqué', 'est bloqué'), caption: typeof where === 'string' ? `Aucune case libre : reste ${ROOM_INFO[where].in}.` : 'Aucune case libre : le tour passe.' }));
         t += 600;
+      } else if (e.type === 'stay') {
+        later(at, () => announce({ kind: 'muted', playerId: id, title: typeof e.at === 'string' ? says(id, `restez ${ROOM_INFO[e.at].in}`, `reste ${ROOM_INFO[e.at].in}`) : says(id, 'restez sur place', 'reste sur place'), glyph: typeof e.at === 'string' ? e.at : null }));
+        t += 400;
       } else if (e.type === 'move') {
         const steps = e.path.length + (typeof e.to === 'string' ? 1 : 0);
         for (let i = 0; i < steps; i++) later(at + i * 150, () => sound(i === steps - 1 && typeof e.to === 'string' ? 'place' : 'tick'));
@@ -593,7 +597,9 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   else if (myTurn) {
     status = {
       start: myPos === CORE ? 'Au noyau : lancez le dé, ou accusez.' : v.options?.suggest ? `Vous avez été amené ${ROOM_INFO[myPos].in} : hypothèse sur place, ou lancez le dé.` : 'À vous : lancez le dé.',
-      move: selected != null ? 'Touchez encore pour y aller.' : `${plural(v.die, 'case')} au plus : touchez une case ou un module allumé.`,
+      move: selected != null ? 'Touchez encore pour y aller.'
+        : typeof myPos === 'string' && myPos !== CORE ? `${plural(v.die, 'case')} au plus : touchez une case ou un module allumé, ou restez pour une hypothèse ici.`
+          : `${plural(v.die, 'case')} au plus : touchez une case ou un module allumé.`,
       suggest: `Vous êtes ${ROOM_INFO[myPos]?.in ?? ''} : formulez une hypothèse.`,
       accuse: 'Vous êtes au noyau : accusez, ou repartez.',
     }[v.step];
@@ -702,7 +708,9 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
                   {myTurn && v.step === 'move' && (
                     <>
                       {selected != null && <button type="button" className="cr-btn is-primary" onClick={() => goTo(selected, 'mouse')} disabled={busy}>Y aller</button>}
-                      <button type="button" className="cr-btn" onClick={pass} disabled={busy}>Rester ici</button>
+                      <button type="button" className="cr-btn" onClick={pass} disabled={busy}>
+                        {typeof myPos === 'string' ? <><Glyph name={myPos} size={18} /> Rester {ROOM_INFO[myPos].in}</> : 'Ne pas bouger'}
+                      </button>
                     </>
                   )}
                 </div>
