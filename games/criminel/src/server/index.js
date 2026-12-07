@@ -23,7 +23,24 @@ function sanitizeSettings(base, patch = {}, { memberCount = 1 } = {}) {
   return next;
 }
 
-export function createCriminelPlugin() {
+/**
+ * The pace of the table, in ms. Robots think before each step (`botMs`) so their moves can be
+ * followed; after a hypothesis is answered the table pauses while the answers are shown one by
+ * one (the client plays them in the same rhythm, see Game.jsx `PACE`).
+ */
+export const PACE = {
+  bot: { start: 1500, move: 1100, suggest: 1700, accuse: 1500, refute: 1700 },
+  hypothesis: 1700, // the hypothesis itself, before the first answer
+  pass: 900, // each player who has none of the cards
+  answer: 2200, // the card shown, or nobody could refute
+  accuse: 4300, // the file opening at the core
+};
+
+/** How long the table watches a beat. */
+export const beatMs = (beat) => (beat.kind === 'accuse' ? PACE.accuse : PACE.hypothesis + beat.passes * PACE.pass + PACE.answer);
+
+/** `pace`: 1 in play, 0 in tests (no pause at all). */
+export function createCriminelPlugin({ pace = 1 } = {}) {
   return {
     id: 'criminel',
     name: 'CriminelIO',
@@ -33,13 +50,23 @@ export function createCriminelPlugin() {
     sanitizeSettings,
 
     createGame: ({ playerIds, botIds, settings, rng }) => createGame({ playerIds, botIds, settings, rng }),
-    act: (game, playerId, action, { rng }) => act(game, playerId, action, { rng }),
+    act(game, playerId, action, { rng }) {
+      if (game.beat) throw new GameError('WAIT');
+      return act(game, playerId, action, { rng });
+    },
 
     pending(game) {
       if (game.status !== 'playing') return null;
+      if (game.beat) return { key: `b${game.seq}`, autoMs: Math.round(beatMs(game.beat) * pace) };
       // `seq` changes with every action: each step is a new decision (and a new clock).
       const playerId = game.step === 'refute' ? game.query.responder : game.turn;
-      return { key: `s${game.seq}`, playerId };
+      return { key: `s${game.seq}`, playerId, botMs: Math.round((PACE.bot[game.step] ?? 1200) * pace) };
+    },
+
+    // The end of a beat: the next decision starts.
+    advance(game) {
+      game.beat = null;
+      game.seq += 1;
     },
 
     // Time out or away: a "normal" robot plays for the player.

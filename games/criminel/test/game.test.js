@@ -237,10 +237,11 @@ test('a timeout plays a legal move for the player; the plugin keys change each s
   assert.equal(game.botLevel, 'hard');
   const keys = new Set();
   for (let i = 0; i < 30 && plugin.pending(game); i++) {
-    const { key, playerId } = plugin.pending(game);
+    const { key, playerId, autoMs } = plugin.pending(game);
     assert.ok(!keys.has(key));
     keys.add(key);
-    plugin.act(game, playerId, timeoutAction(game, playerId), { rng: zero });
+    if (autoMs != null) plugin.advance(game);
+    else plugin.act(game, playerId, timeoutAction(game, playerId), { rng: zero });
   }
   assert.ok(keys.size > 5);
   const base = plugin.defaultSettings;
@@ -248,4 +249,20 @@ test('a timeout plays a legal move for the player; the plugin keys change each s
   throwsCode(() => plugin.sanitizeSettings(base, { turnSeconds: 7 }), 'INVALID_SETTINGS');
   throwsCode(() => plugin.sanitizeSettings(base, { maxPlayers: 2 }), 'INVALID_SETTINGS');
   throwsCode(() => plugin.sanitizeSettings(base, { maxPlayers: 4 }, { memberCount: 5 }), 'INVALID_SETTINGS');
+});
+
+test('the pace: robots think before each step, the table pauses on the answers to a hypothesis', () => {
+  const plugin = createCriminelPlugin();
+  const game = rig(4, { A: ['vega'], B: ['oxygen'], C: ['tanaka', 'syringe'], D: ['lab'] });
+  assert.ok(plugin.pending(game).botMs >= 1000);
+  game.pawns.vega = 'lab';
+  game.step = 'suggest';
+  plugin.act(game, 'A', { type: 'suggest', suspect: 'tanaka', weapon: 'cable' }, { rng: zero }); // B passes, C shows
+  const beat = plugin.pending(game);
+  assert.equal(beat.playerId, undefined);
+  assert.ok(beat.autoMs >= 4000, 'the hypothesis, one pass, the card shown');
+  throwsCode(() => plugin.act(game, 'B', { type: 'roll' }, { rng: zero }), 'WAIT');
+  plugin.advance(game);
+  assert.equal(plugin.pending(game).playerId, 'B');
+  assert.equal(createCriminelPlugin({ pace: 0 }).pending(game).botMs, 0);
 });

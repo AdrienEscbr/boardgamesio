@@ -5,7 +5,7 @@ import { useApp, serverNow } from '@bgio/ui/lib/store.js';
 import { act as sendAction, call } from '@bgio/ui/lib/socket.js';
 import { errorMessage } from '@bgio/ui/lib/i18n.js';
 import { haptic, sound } from '@bgio/ui/lib/feedback.js';
-import { Button, IconButton, Sheet as BottomSheet } from '@bgio/ui/components/ui.jsx';
+import { Button, IconButton } from '@bgio/ui/components/ui.jsx';
 import Icon from '@bgio/ui/components/Icon.jsx';
 import { toast, useToastPlacement } from '@bgio/ui/components/Toaster.jsx';
 import SettingsSheet from '@bgio/ui/components/SettingsSheet.jsx';
@@ -15,7 +15,8 @@ import { ROOMS, SUSPECTS, WEAPONS } from '../engine/cards.js';
 import { CORE } from '../engine/board.js';
 import Board from './Board.jsx';
 import { DataCard, DieFace, Glyph, Insignia } from './art.jsx';
-import { Evidence, Journal, MyCards, Sheet, facts, useNotes } from './Notebook.jsx';
+import { Calepin, Hand, facts, useNotes } from './Notebook.jsx';
+import { PACE } from '../server/index.js';
 import RulesSheet from './RulesSheet.jsx';
 import { ROOM_INFO, SUSPECT_INFO, WEAPON_INFO, cardName, cardShort, plural, theory } from './i18n.js';
 import './criminel.css';
@@ -52,58 +53,73 @@ function Seat({ p, me, active, turn, playing }) {
   );
 }
 
-/** What a player just did, hung under their seat. */
-function SeatBubble({ id, bubble }) {
-  const [at] = useState(() => {
-    const r = rectOf(`cr-seat-${id}`);
-    if (!r) return null;
-    const x = centre(r).x;
-    const left = Math.min(Math.max(x, 64), window.innerWidth - 64);
-    return { left, top: r.bottom + 6, tail: x - left };
-  });
-  if (!at) return null;
+/**
+ * The narrator: under the seats, what is happening now, one event after the other, big enough
+ * to be read from across the table. A hypothesis shows its three cards, then each answer joins
+ * in turn under it.
+ */
+function Herald({ h, nameOf, players, cardSize }) {
+  const p = players.find((x) => x.id === h?.playerId);
+  const color = p ? SUSPECT_INFO[p.suspect].color : '#7cf3ff';
   return (
-    <motion.span
-      className={`cr-bubble is-${bubble.tone ?? 'info'}`}
-      style={{ left: at.left, top: at.top, '--tail': `${at.tail}px` }}
-      initial={{ opacity: 0, y: -8, scale: 0.7 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -4, scale: 0.9 }}
-      transition={{ type: 'spring', bounce: 0.45, duration: 0.4 }}
-    >
-      {bubble.text}
-    </motion.span>
+    <div className="cr-herald" aria-live="polite">
+      <AnimatePresence mode="popLayout" initial={false}>
+        {h && (
+          <motion.div
+            key={h.key}
+            className={`cr-herald__in is-${h.kind} ${h.cards ? 'has-cards' : ''}`}
+            style={{ '--c': color }}
+            initial={{ opacity: 0, y: 14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, transition: { duration: 0.18 } }}
+            transition={{ type: 'spring', bounce: 0.3, duration: 0.45 }}
+          >
+            {p && <span className="cr-herald__who"><Insignia suspect={p.suspect} size={34} /></span>}
+            <span className="cr-herald__text">
+              <strong>{h.title}</strong>
+              {h.caption && <small>{h.caption}</small>}
+              {h.answers && (
+                <span className="cr-herald__answers">
+                  {h.answers.map((a) => (
+                    <motion.span key={a.key} className={`cr-ans is-${a.kind}`} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', bounce: 0.5, duration: 0.4 }}>
+                      {a.kind === 'pass' && <>{nameOf(a.id)} <b>✗</b></>}
+                      {a.kind === 'show' && <>{nameOf(a.id)} montre{a.card ? <> <b>{cardShort(a.card)}</b></> : ' une carte'}</>}
+                      {a.kind === 'none' && <>Personne ne réfute !</>}
+                    </motion.span>
+                  ))}
+                </span>
+              )}
+            </span>
+            {h.die && <span className="cr-herald__die"><RollingDie value={h.die} color={color} /></span>}
+            {h.cards && (
+              <span className="cr-herald__cards">
+                {h.cards.map((c, i) => (
+                  <motion.span key={c} initial={reduced() ? { opacity: 0 } : { opacity: 0, y: 20, rotateY: 90 }} animate={{ opacity: 1, y: 0, rotateY: 0 }} transition={{ delay: 0.15 + i * 0.18, duration: 0.4 }}>
+                    <DataCard card={c} size={cardSize} className={h.answers?.some((a) => a.kind === 'none') ? 'is-unrefuted' : ''} />
+                  </motion.span>
+                ))}
+              </span>
+            )}
+            {h.glyph && <span className="cr-herald__glyph"><Glyph name={h.glyph} size={34} strokeWidth={1.6} /></span>}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
-/** A hypothesis, projected as three holographic cards over the module where it is made. */
-function Projection({ fx }) {
-  const [at] = useState(() => {
-    const r = rectOf(`cr-area-${fx.room}`);
-    if (!r) return null;
-    const c = centre(r);
-    return { x: Math.min(Math.max(c.x, 120), window.innerWidth - 120), y: Math.max(r.top + 8, 70) };
-  });
-  if (!at) return null;
-  const cards = [fx.suspect, fx.weapon, fx.room];
-  return (
-    <motion.div className="cr-proj" style={{ left: at.x, top: at.y }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, y: -10, transition: { duration: 0.35 } }} aria-hidden>
-      <span className="cr-proj__beam" />
-      <span className="cr-proj__cards">
-        {cards.map((c, i) => (
-          <motion.span
-            key={c}
-            initial={reduced() ? { opacity: 0 } : { opacity: 0, y: 30, scale: 0.4, rotateX: 70 }}
-            animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0, rotate: (i - 1) * 5 }}
-            transition={{ type: 'spring', bounce: 0.4, duration: 0.6, delay: 0.08 * i }}
-          >
-            <DataCard card={c} size={52} className={fx.unrefuted ? 'is-unrefuted' : ''} />
-          </motion.span>
-        ))}
-      </span>
-      {fx.unrefuted && <motion.span className="cr-proj__alert" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: fx.alertDelay / 1000 }}>Personne ne réfute !</motion.span>}
-    </motion.div>
-  );
+/** The die, tumbling for a moment before it settles on its value. */
+function RollingDie({ value, color }) {
+  const [face, setFace] = useState(reduced() ? value : 1);
+  const [rolling, setRolling] = useState(!reduced());
+  useEffect(() => {
+    if (reduced()) return undefined;
+    let k = 0;
+    const iv = setInterval(() => { k += 1; setFace(1 + ((value + k * 4) % 6)); }, 70);
+    const t = setTimeout(() => { clearInterval(iv); setFace(value); setRolling(false); }, 650);
+    return () => { clearInterval(iv); clearTimeout(t); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <span className={rolling ? 'is-rolling' : ''}><DieFace value={face} size={48} color={color} /></span>;
 }
 
 /** A card shown between two other players: it flies face down from one seat to the other. */
@@ -157,33 +173,6 @@ function ShownToMe({ ev, from, onClose }) {
         <button type="button" className="cr-btn is-primary" onClick={onClose} autoFocus>Noté</button>
       </motion.div>
     </motion.div>
-  );
-}
-
-/** The die in its tray at the corner of the plan: it tumbles when someone rolls. */
-function DiceTray({ roll, keep }) {
-  const [face, setFace] = useState(roll?.value ?? 1);
-  const [fresh, setFresh] = useState(false);
-  const [spinning, setSpinning] = useState(false);
-  useEffect(() => {
-    if (!roll) return undefined;
-    setFresh(true);
-    const off = setTimeout(() => setFresh(false), 2600);
-    if (reduced()) { setFace(roll.value); return () => clearTimeout(off); }
-    setSpinning(true);
-    let k = 0;
-    const iv = setInterval(() => { k += 1; setFace(1 + ((roll.value + k * 4) % 6)); }, 70);
-    const t = setTimeout(() => { clearInterval(iv); setFace(roll.value); setSpinning(false); }, 620);
-    return () => { clearInterval(iv); clearTimeout(t); clearTimeout(off); };
-  }, [roll?.key]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Shown while the roll is fresh, or while its mover still has to move.
-  if (!roll || !(fresh || keep)) return null;
-  const color = SUSPECT_INFO[roll.suspect]?.color ?? '#7cf3ff';
-  return (
-    <div className={`cr-dice ${spinning ? 'is-rolling' : ''}`} aria-live="polite" aria-label={`${roll.who} : ${roll.value}`}>
-      <span className="cr-dice__face"><DieFace value={face} size={38} color={color} /></span>
-      <span className="cr-dice__who">{roll.who}</span>
-    </div>
   );
 }
 
@@ -337,6 +326,7 @@ function Ending({ v, nameOf, me, onNext }) {
   );
 }
 
+
 /**
  * The station. `local` (design review page) replaces the server: `{ me, act(action), togglePause?, onFinished? }`.
  */
@@ -349,16 +339,14 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const isHost = room.hostId === me;
   const wide = useMediaQuery('(min-width: 960px)');
   const [sheet, setSheet] = useState(null);
-  const [tab, setTab] = useState('sheet');
+  const [pad, setPad] = useState(false); // the notebook, laid over the game
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState(null);
   const [draft, setDraft] = useState({});
   const [opened, setOpened] = useState(null); // 'suggest' | 'accuse' opened from the start step
-  const [bubbles, setBubbles] = useState({});
-  const [projection, setProjection] = useState(null);
+  const [herald, setHerald] = useState(null);
   const [flights, setFlights] = useState([]);
   const [reveal, setReveal] = useState(null);
-  const [roll, setRoll] = useState(null);
   const [shown, setShown] = useState(null); // a card shown to me, until I close it
   const [ending, setEnding] = useState(v.status === 'finished'); // after the file's reveal
   useToastPlacement('top');
@@ -370,6 +358,8 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const byId = Object.fromEntries(players.map((p) => [p.id, p]));
   const meP = byId[me];
   const nameOf = (id) => (id === me ? 'Vous' : byId[id]?.nickname ?? '—');
+  // « Vous lancez » / « Ada lance ».
+  const says = (id, you, they) => (id === me ? `Vous ${you}` : `${nameOf(id)} ${they}`);
   const hostPaused = !!turn?.pausedByHost;
   const playing = !readOnly && room.status === 'playing' && v.status === 'playing';
   const myTurn = playing && !hostPaused && v.turn === me;
@@ -416,10 +406,11 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     if (mode === 'accuse') { haptic('heavy'); send({ type: 'accuse', suspect: draft.suspect, weapon: draft.weapon, room: draft.room }); }
   };
   const showCard = (card) => { sound('flip'); haptic('medium'); send({ type: 'show', card }); };
+  const togglePad = () => { sound(pad ? 'back' : 'pick'); setPad((o) => !o); };
 
-  // Keyboard: D roll the die, T the tube, Escape closes a composer.
+  // Keyboard: D roll the die, T the tube, N the notebook, Escape closes a composer.
   const keys = useRef({});
-  keys.current = { rollDie, takeTube, myTurn, step: v.step };
+  keys.current = { rollDie, takeTube, togglePad };
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.('input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -427,92 +418,100 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
       const key = e.key.toLowerCase();
       if (key === 'd') k.rollDie();
       if (key === 't') k.takeTube();
+      if (key === 'n') k.togglePad();
       if (key === 'escape') { setOpened(null); setSelected(null); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // ---- reacting to the table: sounds, bubbles, projections, flights --------------------
+  // ---- telling the table what happens, one thing after the other ------------------------
+  // The server waits as long as these take (PACE) before the next robot moves.
   const timers = useRef([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
-  const later = (ms, fn) => { timers.current.push(setTimeout(fn, ms)); };
-  const say = (id, text, tone, ms = 2600) => {
-    const key = uid();
-    setBubbles((b) => ({ ...b, [id]: { text, tone, key } }));
-    later(ms, () => setBubbles((b) => (b[id]?.key === key ? { ...b, [id]: undefined } : b)));
-  };
+  const later = (ms, fn) => { if (ms <= 0) fn(); else timers.current.push(setTimeout(fn, ms)); };
+  const announce = (h) => setHerald({ key: uid(), ...h });
+  const answer = (a) => setHerald((h) => (h?.kind === 'suggest' ? { ...h, answers: [...h.answers, { key: uid(), ...a }] } : h));
   const lastEvent = useRef(v.log.at(-1)?.id ?? 0);
+  const queueEnd = useRef(0);
   useEffect(() => {
     const news = v.log.filter((e) => e.id > lastEvent.current);
     lastEvent.current = v.log.at(-1)?.id ?? lastEvent.current;
     if (!news.length) return;
-    let t = 0;
-    let shown = null;
+    // One thing after the other, even across updates: a refuter (or a quick robot) may answer
+    // before the earlier answers have been told.
+    let t = Math.min(6000, Math.max(0, queueEnd.current - Date.now()));
     for (const e of news) {
-      const mine = e.playerId === me;
-      const who = byId[e.playerId];
+      const id = e.playerId;
+      const mine = id === me;
+      const who = byId[id];
+      const at = t;
       if (e.type === 'roll') {
-        setRoll({ key: e.id, value: e.die, who: nameOf(e.playerId), suspect: who?.suspect });
-        sound('shuffle');
-        t = 650;
+        later(at, () => {
+          sound('shuffle');
+          announce({ kind: 'roll', playerId: id, title: says(id, 'lancez le dé', 'lance le dé'), caption: `${plural(e.die, 'case')} au plus`, die: e.die });
+        });
+        t += 700;
+      } else if (e.type === 'stuck') {
+        later(at, () => announce({ kind: 'muted', playerId: id, title: says(id, 'êtes bloqué', 'est bloqué'), caption: 'Aucune case libre : le tour passe.' }));
+        t += 600;
       } else if (e.type === 'move') {
         const steps = e.path.length + (typeof e.to === 'string' ? 1 : 0);
-        for (let i = 0; i < steps; i++) later(t + i * 150, () => sound(i === steps - 1 && typeof e.to === 'string' ? 'place' : 'tick'));
+        for (let i = 0; i < steps; i++) later(at + i * 150, () => sound(i === steps - 1 && typeof e.to === 'string' ? 'place' : 'tick'));
+        if (typeof e.to === 'string') {
+          later(at + steps * 150, () => announce({ kind: 'move', playerId: id, title: says(id, `entrez ${ROOM_INFO[e.to].in}`, `entre ${ROOM_INFO[e.to].in}`), glyph: e.to }));
+        } else {
+          later(at, () => announce({ kind: 'move', playerId: id, title: says(id, 'avancez', 'avance'), caption: `dans les coursives · ${plural(steps, 'case')}` }));
+        }
         t += steps * 150;
       } else if (e.type === 'tube') {
-        sound('whiff');
-        say(e.playerId, `Tube → ${ROOM_INFO[e.to].short}`, 'info');
-      } else if (e.type === 'stuck') {
-        say(e.playerId, 'Bloqué', 'muted');
+        later(at, () => {
+          sound('whiff');
+          announce({ kind: 'move', playerId: id, title: says(id, 'prenez le tube', 'prend le tube'), caption: `→ ${ROOM_INFO[e.to].name}`, glyph: 'tube' });
+        });
+        t += 600;
+      } else if (e.type === 'pass') {
+        later(at, () => announce({ kind: 'muted', playerId: id, title: says(id, 'passez la main', 'passe la main') }));
       } else if (e.type === 'suggest') {
-        const at = t;
-        shown = e.id;
         later(at, () => {
           sound('join');
-          setProjection({ key: e.id, ...e, unrefuted: false, alertDelay: 0 });
-          say(e.playerId, 'Hypothèse', 'info', 2200);
+          announce({ kind: 'suggest', playerId: id, title: says(id, 'soupçonnez', 'soupçonne'), cards: [e.suspect, e.weapon, e.room], room: e.room, answers: [] });
         });
-        t += 900;
+        t += PACE.hypothesis;
       } else if (e.type === 'noCard') {
-        later(t, () => { sound('tick'); say(e.playerId, 'Rien', 'muted', 2000); });
-        t += 500;
+        later(at, () => { sound('tick'); answer({ kind: 'pass', id }); });
+        t += PACE.pass;
       } else if (e.type === 'show') {
-        const at = t;
         const toMe = e.to === me;
         later(at, () => {
-          say(e.playerId, mine ? `Vous montrez ${cardShort(e.card)}` : 'Montre une carte', 'show', 2400);
           sound('flip');
+          answer({ kind: 'show', id, card: toMe || mine ? e.card : null });
           if (toMe) {
             haptic('success');
-            later(500, () => sound('success'));
-            setShown({ key: e.id, card: e.card, by: e.playerId, suspect: who?.suspect });
+            later(450, () => sound('success'));
+            setShown({ key: e.id, card: e.card, by: id, suspect: who?.suspect });
           } else if (!mine) {
-            setFlights((f) => [...f, { id: uid(), from: e.playerId, to: e.to, card: e.card }]);
+            setFlights((f) => [...f, { id: uid(), from: id, to: e.to }]);
           }
         });
-        t += 1200;
+        t += PACE.answer;
       } else if (e.type === 'unrefuted') {
-        later(t, () => {
-          sound('whistle');
-          setProjection((p) => (p ? { ...p, unrefuted: true, alertDelay: 0 } : p));
-          say(e.playerId, 'Personne ne réfute', 'alert', 2600);
-        });
-        t += 1400;
+        later(at, () => { sound('whistle'); answer({ kind: 'none', id }); });
+        t += PACE.answer;
       } else if (e.type === 'accuse') {
-        later(t, () => {
+        later(at, () => {
           sound('join');
-          setProjection(null);
-          setReveal({ key: e.id, a: e, who: nameOf(e.playerId) });
+          announce({ kind: 'accuse', playerId: id, title: says(id, 'accusez !', 'accuse !'), caption: 'Le dossier s’ouvre au noyau…', glyph: 'core' });
+          setReveal({ key: e.id, a: e, who: nameOf(id) });
           later(2000, () => { sound(e.correct ? 'bingo' : 'boom'); haptic(e.correct ? 'success' : 'error'); });
-          if (!e.correct) later(2200, () => say(e.playerId, 'Éliminé', 'alert', 3000));
+          if (!e.correct) later(2400, () => announce({ kind: 'out', playerId: id, title: says(id, 'êtes éliminé', 'est éliminé'), caption: mine ? 'Vous continuez à réfuter les hypothèses.' : 'Il ne joue plus, mais réfute toujours.' }));
         });
-        t += 3800;
+        t += PACE.accuse;
       } else if (e.type === 'end') {
         later(t + 300, () => setEnding(true));
       }
     }
-    if (shown) later(t + 1500, () => setProjection((p) => (p?.key === shown ? null : p)));
+    queueEnd.current = Date.now() + t;
   }, [v.log]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // My turn after a wait, or a hypothesis to refute: a call.
@@ -538,7 +537,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   let status;
   if (readOnly || finished) status = 'Partie terminée.';
   else if (hostPaused) status = 'Partie en pause.';
-  else if (v.step === 'refute') status = responder ? 'Montrez une carte.' : `${nameOf(v.query.responder)} ${v.query.responder === me ? '' : 'choisit la carte à montrer…'}`;
+  else if (v.step === 'refute') status = responder ? 'Montrez une carte.' : `${nameOf(v.query.responder)} choisit la carte à montrer…`;
   else if (myTurn) {
     status = {
       start: myPos === CORE ? 'Au noyau : lancez le dé, ou accusez.' : v.options?.suggest ? `Vous avez été amené ${ROOM_INFO[myPos].in} : hypothèse sur place, ou lancez le dé.` : 'À vous : lancez le dé.',
@@ -551,28 +550,9 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
 
   const clock = turn?.endsAt && turn.durationMs >= 2000 ? turn : null;
   const activeId = v.step === 'refute' ? v.query?.responder : v.turn;
-  const highlight = v.query ? [v.query.suspect, v.query.weapon, v.query.room] : null;
-
-  const notebook = (
-    <div className="cr-notebook">
-      <div className="cr-notebook__hand">
-        <span className="eyebrow">Mes cartes</span>
-        <MyCards hand={v.hand} size={wide ? 58 : 54} />
-        {v.publicCards.length > 0 && <span className="cr-notebook__pub">Visibles de tous : {v.publicCards.map(cardShort).join(', ')}</span>}
-      </div>
-      <div className="cr-notebook__hand">
-        <span className="eyebrow">On m’a montré</span>
-        <Evidence v={v} nameOf={nameOf} size={wide ? 58 : 54} />
-      </div>
-      <div className="cr-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'sheet'} className={tab === 'sheet' ? 'is-on' : ''} onClick={() => setTab('sheet')}>Fiche</button>
-        <button type="button" role="tab" aria-selected={tab === 'log'} className={tab === 'log' ? 'is-on' : ''} onClick={() => setTab('log')}>Journal <small>{v.suggestions.length}</small></button>
-      </div>
-      {tab === 'sheet'
-        ? <Sheet v={v} players={order} me={me} notes={notes} onWrite={writeNote} highlight={highlight} />
-        : <Journal v={v} nameOf={nameOf} me={me} />}
-    </div>
-  );
+  const highlight = v.query ? [v.query.suspect, v.query.weapon, v.query.room] : herald?.kind === 'suggest' ? herald.cards : null;
+  const heraldShown = herald ?? { key: 'start', kind: 'muted', playerId: v.turn, title: 'L’enquête commence', caption: `${nameOf(v.turn)} ouvre le bal.` };
+  const cardSize = wide ? 92 : 46;
 
   return (
     <div className={`cr-table ${wide ? 'is-wide' : ''}`}>
@@ -594,6 +574,8 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         {order.map((p) => <Seat key={p.id} p={p} me={me} active={playing && p.id === activeId} turn={clock} playing={!hostPaused} />)}
       </div>
 
+      <Herald h={heraldShown} nameOf={nameOf} players={players} cardSize={cardSize} />
+
       <main className="cr-stage">
         <Board
           v={v}
@@ -604,12 +586,9 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
           onTarget={goTo}
           tube={myTurn && v.step === 'start' ? v.options?.tube : null}
           onTube={takeTube}
-          focus={projection?.room ?? (mode === 'suggest' ? myPos : null)}
+          focus={herald?.kind === 'suggest' ? herald.room : mode === 'suggest' ? myPos : null}
         />
-        <DiceTray roll={roll} keep={v.step === 'move' && v.die === roll?.value} />
       </main>
-
-      {wide && <aside className="cr-side">{notebook}</aside>}
 
       <footer className="cr-dock">
         {clock && (myTurn || responder) && <TurnTimer key={`${clock.key}-${clock.endsAt}`} turn={clock} />}
@@ -631,41 +610,40 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
           ) : responder ? (
             <Refute key="refute" query={v.query} nameOf={nameOf} onShow={showCard} busy={busy} />
           ) : (
-            <motion.div key={`d-${v.turn}-${v.step}`} className="cr-dock__row" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <p className="cr-status" role="status" aria-live="polite">{status}</p>
-              <div className="cr-actions">
-                {myTurn && v.step === 'start' && (
-                  <>
-                    <button type="button" className="cr-btn is-primary cr-roll" onClick={rollDie} disabled={busy}>
-                      <DieFace value={5} size={22} /> Lancer le dé
-                    </button>
-                    {v.options?.tube && <button type="button" className="cr-btn" onClick={takeTube} disabled={busy}><Glyph name="tube" size={18} /> Tube → {ROOM_INFO[v.options.tube].short}</button>}
-                    {v.options?.suggest && <button type="button" className="cr-btn" onClick={() => setOpened('suggest')} disabled={busy}><Glyph name={myPos} size={18} /> Hypothèse ici</button>}
-                    {v.options?.accuse && <button type="button" className="cr-btn is-accuse" onClick={() => setOpened('accuse')} disabled={busy}><Glyph name="core" size={18} /> Accuser</button>}
-                  </>
-                )}
-                {myTurn && v.step === 'move' && (
-                  <>
-                    {selected != null && <button type="button" className="cr-btn is-primary" onClick={() => goTo(selected, 'mouse')} disabled={busy}>Y aller</button>}
-                    <button type="button" className="cr-btn" onClick={pass} disabled={busy}>Rester ici</button>
-                  </>
-                )}
-                {!wide && (
-                  <button type="button" className="cr-btn cr-btn--notes" onClick={() => setSheet('notes')}>
-                    <Icon name="edit" size={16} strokeWidth={2.2} /> Fiche
-                  </button>
-                )}
+            <motion.div key="dock" className="cr-dock__row" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <div className="cr-dock__top">
+                <p className={`cr-status ${myTurn ? 'is-mine' : ''}`} role="status" aria-live="polite">{status}</p>
+                <div className="cr-actions">
+                  {myTurn && v.step === 'start' && (
+                    <>
+                      <button type="button" className="cr-btn is-primary cr-roll" onClick={rollDie} disabled={busy}>
+                        <DieFace value={5} size={22} /> Lancer le dé
+                      </button>
+                      {v.options?.tube && <button type="button" className="cr-btn" onClick={takeTube} disabled={busy}><Glyph name="tube" size={18} /> Tube → {ROOM_INFO[v.options.tube].short}</button>}
+                      {v.options?.suggest && <button type="button" className="cr-btn" onClick={() => setOpened('suggest')} disabled={busy}><Glyph name={myPos} size={18} /> Hypothèse ici</button>}
+                      {v.options?.accuse && <button type="button" className="cr-btn is-accuse" onClick={() => setOpened('accuse')} disabled={busy}><Glyph name="core" size={18} /> Accuser</button>}
+                    </>
+                  )}
+                  {myTurn && v.step === 'move' && (
+                    <>
+                      {selected != null && <button type="button" className="cr-btn is-primary" onClick={() => goTo(selected, 'mouse')} disabled={busy}>Y aller</button>}
+                      <button type="button" className="cr-btn" onClick={pass} disabled={busy}>Rester ici</button>
+                    </>
+                  )}
+                </div>
               </div>
-              {!wide && !myTurn && <div className="cr-dock__hand"><MyCards hand={v.hand} size={46} /></div>}
+              <div className="cr-dock__hand">
+                <Hand v={v} nameOf={nameOf} size={wide ? 76 : 56} />
+                <button type="button" className="cr-padbtn" onClick={togglePad} aria-label="Ouvrir le calepin (N)">
+                  <span className="cr-padbtn__pad" aria-hidden><Icon name="edit" size={18} strokeWidth={2.2} /></span>
+                  <span>Calepin</span>
+                </button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
       </footer>
 
-      <AnimatePresence>
-        {order.map((p) => bubbles[p.id] && <SeatBubble key={bubbles[p.id].key} id={p.id} bubble={bubbles[p.id]} />)}
-      </AnimatePresence>
-      <AnimatePresence>{projection && <Projection key={projection.key} fx={projection} />}</AnimatePresence>
       <AnimatePresence>
         {shown && <ShownToMe key={shown.key} ev={shown} from={nameOf(shown.by)} onClose={() => { sound('back'); setShown(null); }} />}
       </AnimatePresence>
@@ -676,6 +654,8 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
       <AnimatePresence>
         {finished && ending && !reveal && !readOnly && <Ending key="end" v={v} nameOf={nameOf} me={me} onNext={local?.onFinished ?? onExitBoard} />}
       </AnimatePresence>
+
+      <Calepin open={pad} onClose={() => setPad(false)} v={v} players={order} me={me} notes={notes} onWrite={writeNote} nameOf={nameOf} highlight={highlight} wide={wide} />
 
       <AnimatePresence>
         {hostPaused && room.status === 'playing' && (
@@ -690,14 +670,10 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         )}
       </AnimatePresence>
 
-      {!wide && (
-        <BottomSheet open={sheet === 'notes'} onClose={() => setSheet(null)} title="Enquête" size="lg">
-          {notebook}
-        </BottomSheet>
-      )}
       <SettingsSheet open={sheet === 'menu'} onClose={() => setSheet(null)}>
         <div className="settings__group">
           <span className="eyebrow">Partie · salon {room.id}</span>
+          <Button variant="secondary" icon="edit" onClick={() => { setSheet(null); setPad(true); }}>Ouvrir le calepin</Button>
           <Button variant="secondary" icon="book" onClick={() => setSheet('rules')}>Règles de CriminelIO</Button>
           {isHost && room.status === 'playing' && !readOnly && (
             <Button variant="secondary" icon={hostPaused ? 'play' : 'pause'} onClick={() => { setSheet(null); togglePause(); }}>

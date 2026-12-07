@@ -109,3 +109,16 @@ Page `/#/dev/criminel` (`?auto` : je suis joué par un robot ; `&fast` : robots 
 - **Lisibilité** : noms des modules sur un bandeau sombre, pions, armes et dalles plus grands et plus contrastés.
 - **Cartes montrées** : la carte qu'on me montre arrive en grand depuis le siège de celui qui la montre, et reste affichée jusqu'à « Noté ». La fiche garde la rangée « On m'a montré », avec qui l'a montrée.
 - **Fiche sans assistance** : seules mes cartes et les cartes publiques sont pré-remplies. Chaque autre case est un champ libre de 4 caractères au plus. Le compositeur ne marque plus que mes cartes et les cartes publiques.
+
+### Retours d'Adrien, 2e tour (2026-12-07)
+
+- **Rythme** : le serveur laisse le temps de voir. Les robots réfléchissent selon l'étape (`PACE.bot`, 1,1 à 1,7 s). Après une hypothèse ou une accusation, le serveur marque une pause (`game.beat`, `pending.autoMs`) dont la durée suit le récit : 1,7 s pour l'hypothèse, 0,9 s par joueur qui passe, 2,2 s pour la réponse, 4,3 s pour une accusation. Le socle accepte désormais `pending.botMs`, le délai d'un robot choisi par le jeu.
+- **Séquencé** : un bandeau narrateur sous les sièges dit ce qui se passe, une chose après l'autre :
+  - le dé qui roule ;
+  - l'entrée dans un module ;
+  - l'hypothèse avec ses trois cartes en grand, puis chaque réponse qui s'ajoute (✗, « montre une carte », « personne ! ») ;
+  - l'accusation.
+
+  Le récit reste dans l'ordre même quand les réponses arrivent en plusieurs fois. Sur grand écran, le narrateur se tient à gauche du plan, avec de grandes cartes.
+- **Panneau de droite supprimé.** Le dock montre mes cartes en grand, la rangée « On m'a montré », et un bouton « Calepin » (touche N).
+- **Calepin** : il s'ouvre par-dessus le jeu, en plein écran sur téléphone et en grand bloc à droite sur grand écran. C'est un bloc-notes à spirale, papier ligné crème, marge rouge, notes à l'encre bleue manuscrite (police Caveat). La grille tient à l'écran, une ligne par carte. La ligne de l'hypothèse en cours est surlignée. Le journal est écrit à la main sur les lignes.

@@ -72,13 +72,14 @@ export function DataCard({ card, size = 84, back = false, state, label, classNam
   }
   const cat = categoryOf(card);
   const tint = cat === 'suspect' ? SUSPECT_INFO[card].color : undefined;
+  const name = label ?? (size < 76 ? cardShort(card) : cardName(card));
   return (
-    <span className={`cr-card is-${cat} ${state ? `is-${state}` : ''} ${className}`} style={{ '--w': `${size}px`, ...(tint ? { '--tint': tint } : {}) }} {...props}>
+    <span className={`cr-card is-${cat} ${state ? `is-${state}` : ''} ${name.length > 13 ? 'is-long' : ''} ${className}`} style={{ '--w': `${size}px`, ...(tint ? { '--tint': tint } : {}) }} {...props}>
       <span className="cr-card__band">{CATEGORY_LABELS[cat]}</span>
       <span className="cr-card__art">
         {cat === 'suspect' ? <Insignia suspect={card} size={size * 0.5} /> : <Glyph name={card} size={size * 0.44} strokeWidth={1.5} />}
       </span>
-      <span className="cr-card__name">{label ?? (size < 76 ? cardShort(card) : cardName(card))}</span>
+      <span className="cr-card__name">{name}</span>
     </span>
   );
 }

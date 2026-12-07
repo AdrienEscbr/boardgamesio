@@ -5,7 +5,7 @@ import { createCriminelPlugin } from '../src/server/index.js';
 
 let seed = 7;
 const rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-const plugin = createCriminelPlugin();
+const plugin = createCriminelPlugin({ pace: 0 });
 const nickname = (id) => id;
 
 /** Where each card truly is: a player id, 'file', or null (public). */
@@ -22,7 +22,9 @@ function run(game, { humans = [], levels = {} } = {}) {
   const real = truth(game);
   while (plugin.pending(game)) {
     if (++steps > 20_000) throw new Error('the game never ends');
-    const id = plugin.pending(game).playerId;
+    const pending = plugin.pending(game);
+    if (pending.autoMs != null) { plugin.advance(game, { rng }); continue; }
+    const id = pending.playerId;
     const view = plugin.view(game, id, { turn: null, nickname });
     if (steps % 7 === 0) {
       // Deductions are sound: the true holder of a card is always among its possible holders.
@@ -60,6 +62,7 @@ test('a hard robot deduces more than an easy one from the same view', () => {
   const ids = ['A', 'B', 'C', 'D'];
   const game = plugin.createGame({ playerIds: ids, botIds: ids, settings: { botLevel: 'normal' }, rng });
   for (let i = 0; i < 60 && game.status === 'playing'; i++) {
+    if (plugin.pending(game).autoMs != null) { plugin.advance(game, { rng }); continue; }
     const id = plugin.pending(game).playerId;
     plugin.act(game, id, plugin.bot(viewFor(game, id), id, rng), { rng });
   }

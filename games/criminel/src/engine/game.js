@@ -12,6 +12,9 @@
 //   'accuse'   I just entered the core: accuse, or `pass`
 //   'refute'   a hypothesis waits for `game.query.responder` to show one of the cards
 //
+// After a hypothesis is answered, or a wrong accusation, `game.beat` tells the platform to pause
+// so the whole table can follow it (see the plugin); the engine itself does not wait.
+//
 // Everyone starts in the core. Players eliminated by a wrong accusation play no more but still
 // refute; when only one player is left, they win.
 
@@ -96,6 +99,7 @@ export function createGame({ playerIds, botIds = [], settings = {}, rng = Math.r
     die: null,
     reach: null, // { cells: { [cell]: path }, areas: { [id]: path } } after the roll
     query: null, // the hypothesis being refuted
+    beat: null, // { kind: 'answers', passes, refuted } | { kind: 'accuse' }: a moment to watch
     suggestions: [], // every hypothesis: { id, by, suspect, weapon, room, passes, refuter, card }
     accusations: [], // { by, suspect, weapon, room, correct }
     log: [],
@@ -274,6 +278,7 @@ function ask(game, fromSeat) {
     return;
   }
   log(game, { type: 'unrefuted', playerId: q.by, suggestion: s.id });
+  game.beat = { kind: 'answers', passes: s.passes.length, refuted: false };
   endTurn(game);
 }
 
@@ -289,6 +294,7 @@ function reveal(game, p, card) {
   s.refuter = p.id;
   s.card = card;
   log(game, { type: 'show', playerId: p.id, to: s.by, suggestion: s.id, card });
+  game.beat = { kind: 'answers', passes: s.passes.length, refuted: true };
   endTurn(game);
 }
 
@@ -301,6 +307,7 @@ function accuse(game, p, { suspect, weapon, room }) {
   log(game, { type: 'accuse', playerId: p.id, suspect, weapon, room, correct });
   if (correct) return finish(game, p);
   p.eliminated = true;
+  game.beat = { kind: 'accuse' };
   const left = active(game);
   if (left.length === 1) return finish(game, left[0]);
   endTurn(game);

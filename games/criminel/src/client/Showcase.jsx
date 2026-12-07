@@ -8,12 +8,12 @@ const ME = 'me';
 const BOTS = ['ada', 'turing', 'hopper', 'lovelace', 'knuth'];
 const NAMES = { me: 'Vous', ada: 'Ada', turing: 'Turing', hopper: 'Hopper', lovelace: 'Lovelace', knuth: 'Knuth' };
 const TURN_MS = 45_000;
-const plugin = createCriminelPlugin();
 const hash = () => (typeof location !== 'undefined' ? location.hash : '');
 // /#/dev/criminel?auto: I am played by a robot too (screenshots, long runs). &n=3..6 players.
 const AUTO = hash().includes('auto');
-// &fast: robots think 0.25 s (to reach the end of a game quickly).
-const BOT_MS = hash().includes('fast') ? 250 : 1200;
+// &fast: everything five times faster (to reach the end of a game quickly).
+const FAST = hash().includes('fast');
+const plugin = createCriminelPlugin({ pace: FAST ? 0.2 : 1 });
 const START = Number(hash().match(/n=(\d)/)?.[1]) || 4;
 let games = 0;
 
@@ -51,12 +51,18 @@ export default function Showcase() {
   useEffect(() => {
     clearTimeout(timer.current);
     if (!pending || paused) return undefined;
+    const rng = Math.random;
+    // A beat: the table watches what just happened, then the platform moves on.
+    if (pending.autoMs != null) {
+      setTurn(null);
+      timer.current = setTimeout(() => { plugin.advance(game, { rng }); bump(); }, pending.autoMs);
+      return () => clearTimeout(timer.current);
+    }
     const isBot = pending.playerId !== ME || AUTO;
-    const ms = isBot ? BOT_MS : TURN_MS;
+    const ms = isBot ? pending.botMs ?? 1200 : TURN_MS;
     const now = Date.now();
     setTurn({ key, playerId: pending.playerId, durationMs: ms, endsAt: now + ms, startedAt: now });
     timer.current = setTimeout(() => {
-      const rng = Math.random;
       if (isBot) {
         const view = plugin.view(game, pending.playerId, { turn: null, nickname: (id) => NAMES[id] });
         try { plugin.act(game, pending.playerId, plugin.bot(view, pending.playerId, rng), { rng }); } catch { plugin.act(game, pending.playerId, plugin.timeoutAction(game, pending.playerId), { rng }); }
