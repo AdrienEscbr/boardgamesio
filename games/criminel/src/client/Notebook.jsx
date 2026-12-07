@@ -50,7 +50,7 @@ function Grid({ v, players, me, notes, onWrite, highlight }) {
         ))}
       </div>
       {Object.entries(CATEGORIES).map(([cat, cards]) => (
-        <div key={cat} className="cp-group">
+        <div key={cat} className={`cp-group is-${cat}`}>
           <span className="cp-cat">{GROUPS[cat]}</span>
           {cards.map((card) => {
             const holder = known[card];

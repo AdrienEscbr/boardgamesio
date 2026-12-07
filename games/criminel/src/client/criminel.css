@@ -412,7 +412,17 @@
 .cp-who { display: flex; flex-direction: column; align-items: center; gap: 1px; font: 700 16px/1 'Caveat', cursive; color: var(--print); min-width: 0; overflow: hidden; white-space: nowrap; }
 .cp-who i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3); }
 .cp-who.is-me { color: var(--ink); }
-.cp-cat { flex: 0 0 auto; padding: 6px 0 1px 54px; font: 700 13px/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: #a33; }
+/* each category: a band in its own marker colour, and the same colour along its lines' margin */
+.cp-group.is-suspect { --cat: #e0607e; --cat-bg: rgba(224, 96, 126, 0.16); }
+.cp-group.is-weapon { --cat: #d9921a; --cat-bg: rgba(240, 170, 40, 0.18); }
+.cp-group.is-room { --cat: #2f86c9; --cat-bg: rgba(47, 134, 201, 0.15); }
+.cp-cat {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 5px 0 4px 54px;
+  font: 800 13px/1 var(--font-ui); letter-spacing: 0.12em; text-transform: uppercase; color: #fff;
+  background: var(--cat); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+.cp-group .cp-row { background: linear-gradient(90deg, var(--cat-bg), var(--cat-bg)) 0 0 / 40px 100% no-repeat; }
+.cp-group .cp-row.is-hl { background: linear-gradient(90deg, var(--cat-bg), var(--cat-bg)) 0 0 / 40px 100% no-repeat, linear-gradient(180deg, transparent 15%, rgba(255, 226, 80, 0.55) 15% 85%, transparent 85%); }
 .cp-card { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 54px; font: 600 14px/1 var(--font-ui); color: var(--print); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cp-card small { font: 700 15px/1 'Caveat', cursive; color: #a33; }
 .cp-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35); }
