@@ -513,3 +513,9 @@ span.cp-cell { display: grid; place-items: center; }
 }
 @media (prefers-reduced-motion: no-preference) { .cr-seat__noting { animation: cr-scribble 1.1s ease-in-out infinite alternate; } }
 @keyframes cr-scribble { from { rotate: -12deg; } to { rotate: 12deg; } }
+
+/* the whole ship illustrated: the plan only marks the cells and lights what can be reached */
+.has-ship .cr-hull { fill: #08111f; }
+.has-ship .cr-plate { fill: rgba(150, 200, 255, 0.025); stroke: rgba(150, 205, 255, 0.13); }
+.has-ship .cr-plate.is-reach { stroke: rgba(124, 243, 255, 0.7); }
+.has-ship .cr-area__rim { stroke: rgba(150, 205, 255, 0); }

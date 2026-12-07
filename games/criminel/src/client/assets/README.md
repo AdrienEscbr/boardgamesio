@@ -2,6 +2,10 @@
 
 Déposez ici les images. Le plateau les prend toutes seules, sans toucher au code. Une image absente garde le dessin vectoriel actuel, donc on peut les ajouter une par une.
 
+## Plateau complet (utilisé)
+
+`plateau-vaisseau-complet.svg` dessine tout le vaisseau sur la disposition du plan (19 × 23 cases, viewBox 526 × 634). S'il est présent, il remplace le fond, les modules et le noyau vectoriels, ainsi que les images par module ci-dessous. Le plan n'y ajoute que les cases (discrètes, allumées quand on peut y aller), les portes, les noms des modules, les tubes, les armes et les pions. Si la disposition du plan change (`engine/board.js`), il faut redessiner l'image.
+
 ## Fichiers attendus
 
 Nom = identifiant du module, extension `.webp` (conseillé), `.png` ou `.jpg`. Visez moins de 400 Ko par image.

@@ -15,10 +15,12 @@ const SLOT = 10.5;
 /** The corridor texture (floor.*) repeats every 2 cells. */
 const FLOOR_TILE = 2 * U;
 
-// Illustrations dropped into ./assets (see assets/README.md) replace the vector look, one by one:
-// <area id>.webp|png|jpg for a module or the core, floor.* (seamless) for the corridors.
-const ART_FILES = import.meta.glob('./assets/*.{webp,png,jpg,jpeg,avif}', { eager: true, import: 'default', query: '?url' });
+// Illustrations dropped into ./assets (see assets/README.md) replace the vector look:
+// - plateau-vaisseau-complet.svg, the whole ship drawn on the map's layout (19 × 23 cells);
+// - or one by one: <area id>.webp|png|jpg for a module or the core, floor.* for the corridors.
+const ART_FILES = import.meta.glob('./assets/*.{svg,webp,png,jpg,jpeg,avif}', { eager: true, import: 'default', query: '?url' });
 const ART = Object.fromEntries(Object.entries(ART_FILES).map(([path, url]) => [path.match(/([\w-]+)\.\w+$/)[1], url]));
+const SHIP = ART['plateau-vaisseau-complet'];
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- geometry, computed once -------------------------------------------------------------
@@ -183,7 +185,7 @@ export default function Board({ v, players, me, targets, selected, onTarget, tub
   useEffect(() => { if (!targets) setHover(null); }, [targets]);
 
   return (
-    <svg className={`cr-board ${targets ? 'is-moving' : ''}`} viewBox={`-5 -5 ${WIDTH * U + 10} ${HEIGHT * U + 10}`} preserveAspectRatio="xMidYMid meet" role="group" aria-label="Plan de la station">
+    <svg className={`cr-board ${targets ? 'is-moving' : ''} ${SHIP ? 'has-ship' : ''}`} viewBox={`-5 -5 ${WIDTH * U + 10} ${HEIGHT * U + 10}`} preserveAspectRatio="xMidYMid meet" role="group" aria-label="Plan de la station">
       <defs>
         <radialGradient id="cr-core-glow">
           <stop offset="0" stopColor="#7cf3ff" stopOpacity="0.55" />
@@ -215,7 +217,8 @@ export default function Board({ v, players, me, targets, selected, onTarget, tub
 
       {/* hull */}
       <rect className="cr-hull" x="-3.5" y="-3.5" width={WIDTH * U + 7} height={HEIGHT * U + 7} rx="10" />
-      {ART.floor && <rect x="-3.5" y="-3.5" width={WIDTH * U + 7} height={HEIGHT * U + 7} rx="10" fill="url(#cr-floor-tex)" className="cr-floor-art" />}
+      {ART.floor && !SHIP && <rect x="-3.5" y="-3.5" width={WIDTH * U + 7} height={HEIGHT * U + 7} rx="10" fill="url(#cr-floor-tex)" className="cr-floor-art" />}
+      {SHIP && <image href={SHIP} x="0" y="0" width={WIDTH * U} height={HEIGHT * U} preserveAspectRatio="none" clipPath="url(#cr-clip-hull)" pointerEvents="none" />}
 
       {/* corridor plates */}
       <g className={`cr-floor ${ART.floor ? 'has-art' : ''}`}>
@@ -259,21 +262,21 @@ export default function Board({ v, players, me, targets, selected, onTarget, tub
           >
             {isCore ? (
               <>
-                <rect x={r.x + 1} y={r.y + 1} width={r.w - 2} height={r.h - 2} rx="9" className="cr-area__shell" />
-                {ART[id] && <image href={ART[id]} x={r.x} y={r.y} width={r.w} height={r.h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#cr-clip-${id})`} />}
-                <circle cx={r.x + r.w / 2} cy={r.y + r.h / 2} r={r.w / 2 - 1} fill="url(#cr-core-glow)" className="cr-core__glow" />
-                <g className="cr-core__rings" style={{ transformOrigin: `${r.x + r.w / 2}px ${r.y + r.h / 2}px` }}>
+                {!SHIP && <rect x={r.x + 1} y={r.y + 1} width={r.w - 2} height={r.h - 2} rx="9" className="cr-area__shell" />}
+                {!SHIP && ART[id] && <image href={ART[id]} x={r.x} y={r.y} width={r.w} height={r.h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#cr-clip-${id})`} />}
+                {!SHIP && <circle cx={r.x + r.w / 2} cy={r.y + r.h / 2} r={r.w / 2 - 1} fill="url(#cr-core-glow)" className="cr-core__glow" />}
+                {!SHIP && <g className="cr-core__rings" style={{ transformOrigin: `${r.x + r.w / 2}px ${r.y + r.h / 2}px` }}>
                   <circle cx={r.x + r.w / 2} cy={r.y + r.h / 2} r="19" fill="none" strokeDasharray="3 2.2" />
                   <circle cx={r.x + r.w / 2} cy={r.y + r.h / 2} r="9" fill="none" strokeDasharray="1.2 1.6" />
-                </g>
-                {!ART[id] && <g transform={`translate(${r.x + r.w / 2 - 5} ${r.y + r.h / 2 - 5}) scale(${10 / 24})`} className="cr-core__glyph"><Glyph name="core" bare strokeWidth={1.4} /></g>}
+                </g>}
+                {!SHIP && !ART[id] && <g transform={`translate(${r.x + r.w / 2 - 5} ${r.y + r.h / 2 - 5}) scale(${10 / 24})`} className="cr-core__glyph"><Glyph name="core" bare strokeWidth={1.4} /></g>}
                 <rect x={r.x + 1} y={r.y + 1} width={r.w - 2} height={r.h - 2} rx="9" className="cr-area__rim" />
                 <Label r={r} text="NOYAU" core />
               </>
             ) : (
               <>
-                <rect x={r.x + 0.8} y={r.y + 0.8} width={r.w - 1.6} height={r.h - 1.6} rx="4" className="cr-area__shell" />
-                {ART[id] ? (
+                {!SHIP && <rect x={r.x + 0.8} y={r.y + 0.8} width={r.w - 1.6} height={r.h - 1.6} rx="4" className="cr-area__shell" />}
+                {SHIP ? null : ART[id] ? (
                   <>
                     <image href={ART[id]} x={r.x} y={r.y} width={r.w} height={r.h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#cr-clip-${id})`} />
                     <rect x={r.x + 0.8} y={r.y + 0.8} width={r.w - 1.6} height={r.h - 1.6} rx="4" fill="url(#cr-art-shade)" pointerEvents="none" />
