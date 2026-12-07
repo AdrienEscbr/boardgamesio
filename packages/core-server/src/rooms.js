@@ -398,7 +398,11 @@ export class RoomManager {
 
     const actor = pending.playerId;
     if (this.isBot(room, actor)) {
-      const delay = this.timings.botMinMs + this.rng() * (this.timings.botMaxMs - this.timings.botMinMs);
+      // A game may ask for a longer think (`pending.botMs`) where a move deserves to be followed;
+      // it is scaled like the default delay, so fast test timings stay fast.
+      const delay = pending.botMs != null
+        ? pending.botMs * (this.timings.botMaxMs / DEFAULT_TIMINGS.botMaxMs) * (0.85 + this.rng() * 0.3)
+        : this.timings.botMinMs + this.rng() * (this.timings.botMaxMs - this.timings.botMinMs);
       room.timers.bot = setTimeout(() => {
         if (!stillCurrent()) return;
         this._safely(room, () => {
