@@ -179,7 +179,7 @@ function ShownToMe({ ev, from, onClose }) {
 }
 
 /** Choosing a suspect, a weapon (and a module, to accuse). Cards I know are out are marked. */
-function Composer({ mode, room, known, me, nameOf, value, onChange, onSubmit, onCancel, busy }) {
+function Composer({ mode, room, known, me, nameOf, value, onChange, onSubmit, onCancel, onPad, pad, busy }) {
   const [confirm, setConfirm] = useState(false);
   const rows = [
     ['suspect', 'Qui ?', SUSPECTS],
@@ -205,7 +205,10 @@ function Composer({ mode, room, known, me, nameOf, value, onChange, onSubmit, on
         <span className="cr-composer__title">
           {mode === 'accuse' ? <><Glyph name="core" size={18} /> Accusation</> : <><Glyph name={room} size={18} /> Hypothèse {ROOM_INFO[room].in}</>}
         </span>
-        {onCancel && <button type="button" className="cr-link" onClick={onCancel}>{mode === 'accuse' ? 'Ne pas accuser' : 'Passer'}</button>}
+        <span className="cr-composer__tools">
+          <button type="button" className={`cr-btn cr-btn--pad cr-btn--sm ${pad ? 'is-on' : ''}`} onClick={onPad} aria-pressed={pad}><Icon name="edit" size={14} strokeWidth={2.4} /> Calepin</button>
+          {onCancel && <button type="button" className="cr-link" onClick={onCancel}>{mode === 'accuse' ? 'Ne pas accuser' : 'Passer'}</button>}
+        </span>
       </header>
       {rows.map(([field, label, cards]) => (
         <div key={field} className="cr-pick" role="radiogroup" aria-label={label}>
@@ -425,6 +428,16 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     try { stored = localStorage.getItem(AUTO_NEXT_KEY); } catch { /* private mode */ }
     if (stored === '1') (local ? local.act({ type: 'autoNext', on: true }) : sendAction(room.id, { type: 'autoNext', on: true })).catch(() => {});
   }, [playing]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The dock's height, for the notebook to stop above it while I compose.
+  const tableRef = useRef(null);
+  const dockRef = useRef(null);
+  useEffect(() => {
+    const dock = dockRef.current;
+    if (!dock || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => tableRef.current?.style.setProperty('--dock-h', `${dock.offsetHeight}px`));
+    ro.observe(dock);
+    return () => ro.disconnect();
+  }, []);
   const togglePad = () => { sound(pad ? 'back' : 'pick'); setPad((o) => !o); };
 
   // Keyboard: D roll the die, T the tube, N the notebook, Escape closes a composer.
@@ -581,7 +594,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const cardSize = wide ? 92 : 46;
 
   return (
-    <div className={`cr-table ${wide ? 'is-wide' : ''}`}>
+    <div className={`cr-table ${wide ? 'is-wide' : ''}`} ref={tableRef}>
       <header className="cr-bar">
         <IconButton icon="settings" label="Réglages" onClick={() => setSheet('menu')} className="cr-icon" />
         <div className="cr-bar__title">
@@ -616,7 +629,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         />
       </main>
 
-      <footer className="cr-dock">
+      <footer className="cr-dock" ref={dockRef}>
         {clock && (myTurn || responder) && <TurnTimer key={`${clock.key}-${clock.endsAt}`} turn={clock} />}
         <AnimatePresence mode="wait">
           {mode ? (
@@ -631,6 +644,8 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
               onChange={setDraft}
               onSubmit={submit}
               onCancel={v.step === 'start' ? () => setOpened(null) : pass}
+              onPad={togglePad}
+              pad={pad}
               busy={busy}
             />
           ) : iWait && !telling ? (
@@ -697,7 +712,8 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         {finished && ending && !reveal && !readOnly && <Ending key="end" v={v} nameOf={nameOf} me={me} onNext={local?.onFinished ?? onExitBoard} />}
       </AnimatePresence>
 
-      <Calepin open={pad} onClose={() => setPad(false)} v={v} players={order} me={me} notes={notes} onWrite={writeNote} nameOf={nameOf} highlight={highlight} wide={wide} />
+      {/* While I choose a hypothesis (or a card to show), the notebook leaves the dock free. */}
+      <Calepin open={pad} onClose={() => setPad(false)} v={v} players={order} me={me} notes={notes} onWrite={writeNote} nameOf={nameOf} highlight={mode ? [draft.suspect, draft.weapon, mode === 'accuse' ? draft.room : myPos].filter(Boolean) : highlight} wide={wide} split={!!(mode || responder)} />
 
       <AnimatePresence>
         {hostPaused && room.status === 'playing' && (

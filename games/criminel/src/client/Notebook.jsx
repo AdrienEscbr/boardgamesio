@@ -128,7 +128,7 @@ function Journal({ v, nameOf, me }) {
  * The notebook, laid over the game. Full screen on a phone, a tall pad on the right of a wide
  * screen. Escape or the clip closes it.
  */
-export function Calepin({ open, onClose, v, players, me, notes, onWrite, nameOf, highlight, wide }) {
+export function Calepin({ open, onClose, v, players, me, notes, onWrite, nameOf, highlight, wide, split = false }) {
   const [page, setPage] = useState('grid');
   const meP = players.find((p) => p.id === me);
   useEffect(() => {
@@ -140,8 +140,8 @@ export function Calepin({ open, onClose, v, players, me, notes, onWrite, nameOf,
   return (
     <AnimatePresence>
       {open && (
-        <motion.div key="calepin" className={`cp-layer ${wide ? 'is-wide' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}>
-          {wide && <button type="button" className="cp-away" aria-label="Fermer le calepin" onClick={onClose} />}
+        <motion.div key="calepin" className={`cp-layer ${wide ? 'is-wide' : ''} ${split ? 'is-split' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}>
+          {wide && !split && <button type="button" className="cp-away" aria-label="Fermer le calepin" onClick={onClose} />}
           <motion.section
             className="cp"
             role="dialog"

@@ -4,8 +4,12 @@ import {
 } from '../engine/index.js';
 
 export const TURN_SECONDS_OPTIONS = [20, 30, 45, 60];
-/** The longest the table waits for someone taking notes between two turns. */
-export const WAIT_NOTES_MS = 90_000;
+/**
+ * Between two turns the table waits for « Continuer » with no clock. This is only a safety net
+ * for a player who stays connected but has left the table (players who are away are not waited
+ * for at all).
+ */
+export const WAIT_NOTES_MS = 15 * 60_000;
 
 function sanitizeSettings(base, patch = {}, { memberCount = 1 } = {}) {
   const next = { ...base };
@@ -62,7 +66,7 @@ export function createCriminelPlugin({ pace = 1 } = {}) {
       if (game.status !== 'playing') return null;
       if (game.beat) return { key: `b${game.seq}`, autoMs: Math.round(beatMs(game.beat) * pace) };
       // Notes between two turns: the platform goes on when everyone is ready (the game says so),
-      // when no one it waits for is here, or after WAIT_NOTES_MS.
+      // when no one it waits for is here, or (safety net only) after WAIT_NOTES_MS.
       if (game.waiting) return { key: `w${game.turnNumber}`, autoMs: Math.round(WAIT_NOTES_MS * pace), waitFor: waitingFor(game) };
       // `seq` changes with every action: each step is a new decision (and a new clock).
       const playerId = game.step === 'refute' ? game.query.responder : game.turn;

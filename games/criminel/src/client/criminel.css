@@ -519,3 +519,20 @@ span.cp-cell { display: grid; place-items: center; }
 .has-ship .cr-plate { fill: rgba(150, 200, 255, 0.025); stroke: rgba(150, 205, 255, 0.13); }
 .has-ship .cr-plate.is-reach { stroke: rgba(124, 243, 255, 0.7); }
 .has-ship .cr-area__rim { stroke: rgba(150, 205, 255, 0); }
+
+/* the notebook beside a hypothesis: no veil, it stops above the dock, the dock stays usable */
+.cp-layer.is-split { bottom: var(--dock-h, 45dvh); background: none; pointer-events: none; }
+.cp-layer.is-split .cp { pointer-events: auto; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.9); }
+.cp-layer.is-split:not(.is-wide) .cp { padding-top: calc(var(--safe-top) + 20px); }
+.cp-layer.is-split .cp-grid { min-height: 0; }
+.cp-layer.is-split .cp-row { min-height: 17px; }
+.cp-layer.is-split .cp-cell { font-size: 18px; }
+.cp-layer.is-split .cp-card { font-size: 12.5px; }
+.cp-layer.is-split .cp-cat { margin-top: 2px; padding-block: 3px 2px; font-size: 11px; }
+.cr-composer__tools { display: inline-flex; align-items: center; gap: 10px; }
+.cr-btn--sm { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+.cr-btn--pad.is-on { background: #ffe58a; }
+.cp-layer.is-split:not(.is-wide) .cp-title { font-size: 22px; }
+.cp-layer.is-split:not(.is-wide) .cp-tabs { padding-block: 0 4px; }
+.cp-layer.is-split:not(.is-wide) .cp-tabs button { font-size: 16px; padding-block: 2px 1px; }
+.cp-layer.is-split:not(.is-wide) .cp-close { width: 30px; height: 30px; }

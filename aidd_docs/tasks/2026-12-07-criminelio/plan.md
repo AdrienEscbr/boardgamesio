@@ -127,3 +127,5 @@ Page `/#/dev/criminel` (`?auto` : je suis joué par un robot ; `&fast` : robots 
   - Une option « Passer automatiquement » (action `autoNext`) évite d'attendre. Elle se règle dans le panneau et dans les réglages, et elle est gardée sur l'appareil.
   - Les robots ne font jamais attendre la table. Un crayon s'agite sur le siège des joueurs qui notent encore.
   - Côté socle, `pending.waitFor` : la pause n'attend pas les joueurs absents, et elle dure au plus 90 s (`WAIT_NOTES_MS`).
+- **Calepin pendant une hypothèse** (2026-12-08) : un bouton « Calepin » dans le compositeur (et la touche N). Pendant qu'on compose ou qu'on réfute, le calepin s'ouvre sans voile, au-dessus du dock, qui reste utilisable. Les lignes du suspect, de l'arme et du module choisis sont surlignées.
+- **Plus de minuterie cachée sur « Continuer »** : la table attend sans limite le clic des joueurs présents. Il reste seulement un filet de sécurité de 15 min (`WAIT_NOTES_MS`) pour un joueur resté connecté mais parti. Les absents ne sont toujours pas attendus.
