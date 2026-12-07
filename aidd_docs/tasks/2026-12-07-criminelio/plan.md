@@ -1,0 +1,82 @@
+---
+objective: "Ajouter CriminelIO, un jeu de déduction sur plateau (qui, avec quoi, où) dans une station spatiale, de 3 à 6 joueurs, robots possibles."
+status: en cours (étape 1 faite)
+---
+
+# Plan: CriminelIO (déduction sur plateau, station spatiale)
+
+Auteur affiché : Adrien. Jeu `games/criminel`, paquet `@bgio/criminel`, préfixe de commit `CriminelIO :`, branche `feat/criminelio`.
+Mécaniques du genre « déduction en huis clos » ; nom, personnages, armes, lieux et plateau entièrement originaux (pas le nom, les personnages ni le plateau d'un jeu du commerce).
+
+## Choix validés (2026-12-07)
+
+| Sujet | Choix |
+| ----- | ----- |
+| Auteur | Adrien |
+| Nom | CriminelIO |
+| Déplacement | Plateau quadrillé + dé : couloirs, modules (pièces) à portes, tubes de maintenance (passages secrets) |
+| Univers | Station spatiale |
+| Accusation | Seulement depuis le noyau central |
+| Règles de détail ci-dessous | Validées par Adrien |
+
+## Contenu (proposition)
+
+| Catégorie | Cartes |
+| --------- | ------ |
+| Suspects (6, une couleur chacun = un pion) | Commandante Vega (rouge), Docteur Okafor (vert), Ingénieure Tanaka (jaune), Pilote Ravel (bleu), Biologiste Lindqvist (violet), Androïde K-7 (blanc) |
+| Armes (6) | Clé dynamométrique, Seringue de sédatif, Pistolet à rivets, Câble haute tension, Bouteille d'oxygène, Scalpel laser |
+| Modules (9) | Passerelle, Laboratoire, Serre hydroponique, Infirmerie, Salle des machines, Réfectoire, Quartiers, Observatoire, Sas d'arrimage |
+
+Plateau : grille d'environ 17 × 17 cases, pensée pour le téléphone. Les 9 modules sont autour d'un noyau central (le sas de l'accusation). Deux tubes de maintenance relient les modules des coins opposés.
+
+## Règles
+
+| Sujet | Choix proposé |
+| ----- | ------------- |
+| Joueurs | 3 à 6, robots possibles. Chacun incarne un suspect ; les suspects non joués restent des pions neutres |
+| Mise en place | Une carte de chaque catégorie, tirée au hasard, va dans le dossier secret. Les 18 autres sont distribuées ; s'il en reste qui ne se partagent pas également, elles sont montrées à tous |
+| Tour | Lancer le dé (1 dé à 6 faces), avancer d'au plus ce nombre de cases en couloir (orthogonal, pas sur un autre pion). Entrer dans un module par une porte arrête le mouvement. Depuis un module d'angle, on peut prendre le tube au lieu de lancer le dé |
+| Départ | Tout l'équipage part du noyau central ; les armes sont réparties au hasard dans six modules ; le premier joueur est tiré au sort |
+| Hypothèse | Facultative, seulement dans le module où l'on vient d'entrer : suspect + arme + ce module. Le pion du suspect nommé (et l'arme) sont amenés dans le module. Un joueur ainsi déplacé peut faire une hypothèse sur place à son tour suivant sans bouger |
+| Pas deux fois de suite | On ne peut pas refaire une hypothèse dans le même module au tour suivant sans en être sorti (sauf si on y a été amené) |
+| Réfutation | Dans le sens du jeu, le premier joueur qui détient au moins une des trois cartes en montre une au seul auteur ; s'il n'en a qu'une, elle est montrée d'office, sinon il choisit. Tout le monde voit qui a passé et qui a montré, pas quoi |
+| Accusation | Seulement depuis le noyau central : au début de son tour si l'on y est, ou en y entrant. Juste → victoire, dossier révélé. Fausse → le joueur est éliminé : il ne joue plus mais continue de réfuter. Si tous les autres sont éliminés, le dernier gagne |
+| Fiche d'enquête | Fiche automatique et privée : mes cartes et les cartes qu'on m'a montrées sont cochées ; je peux ajouter mes propres marques (✗, ?, initiales). Historique des hypothèses et réfutations visible par tous |
+| Chrono écoulé / absent | Un robot « normal » joue à sa place (choix de la carte à montrer compris) |
+| Robots | Facile, normal et difficile. Le facile n'utilise que ses propres cartes et celles qu'on lui montre. Le normal ajoute les déductions simples. Le difficile déduit aussi des réfutations des autres (« X a montré une carte parmi A, B et C »). Tous visent le module qui les intéresse, et montrent de préférence une carte déjà vue par celui qui demande |
+
+## Phases
+
+| # | Phase | Commit |
+| - | ----- | ------ |
+| 1 ✅ | Moteur (plateau, déplacements, hypothèses, réfutations, accusations) + plugin + robots + tests + arène | `CriminelIO : moteur, robots et plugin` |
+| 2 | Maquette visuelle `/#/dev/criminel` : plan de station, pions, dé, cartes, fiche d'enquête | `CriminelIO : maquette visuelle` |
+| 3 | Écran de jeu complet, enregistrement dans `apps/server` et `apps/web`, docs | `CriminelIO : écran de jeu…` |
+
+## Impact
+
+| Category | Verdict and evidence | Handled in |
+| -------- | -------------------- | ---------- |
+| architecture | aucune évolution du socle attendue : la réfutation est une décision d'un autre joueur, que `pending` exprime par `{ key, playerId }` avec une clé propre | 1 |
+| regression | ajout pur ; enregistrement dans les deux registres | 3 |
+| documentation | `aidd_docs/memory/project-brief.md` (tableau des jeux), `codebase-map.md`, `testing.md`, `README.md` | 3 |
+
+## Rules
+
+| Rule | Why it applies |
+| ---- | -------------- |
+| `view` ne révèle jamais d'information cachée | dossier secret, mains, carte montrée (visible du seul demandeur) |
+| `rng` injecté dans toute fonction aléatoire | donne, dé, robots |
+| Interface en français, code en anglais | tout le jeu |
+| `npm test` avant commit, `npm run build` avant push | coding-assertions |
+
+## Étape 1 : résultats
+
+Plateau 19 × 23 (`src/engine/board.js`, carte ASCII) : 9 modules, noyau central à 4 portes, tubes Observatoire ↔ Sas d'arrimage et Laboratoire ↔ Salle des machines. Du noyau, un module est à 5 à 10 cases.
+
+Arène (`node games/criminel/scripts/arena.js`), 300 parties :
+- facile / normal / difficile : 0 % / 42 % / 58 %, 12,5 tours chacun ;
+- 4 robots normaux : 9,6 tours chacun ;
+- 3 robots difficiles : 10,7 tours chacun ;
+- 3 robots faciles : environ 38 tours chacun (ils ne déduisent presque rien) ;
+- aucune fausse accusation, décision la plus lente < 20 ms.
