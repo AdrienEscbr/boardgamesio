@@ -25,6 +25,7 @@ const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-
 const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const rectOf = (id) => document.getElementById(id)?.getBoundingClientRect() ?? null;
 const uid = () => `${Date.now()}-${Math.random()}`;
+const AUTO_NEXT_KEY = 'criminel:autoNext';
 
 /** Time left, as a draining bar (CSS animation, no re-render). */
 function TurnTimer({ turn, className = 'cr-timer' }) {
@@ -38,7 +39,7 @@ function TurnTimer({ turn, className = 'cr-timer' }) {
 }
 
 /** A player in the strip: insignia, name, rank and role, cards held, the clock when it is theirs. */
-function Seat({ p, me, active, turn, playing }) {
+function Seat({ p, me, active, turn, playing, noting }) {
   const info = SUSPECT_INFO[p.suspect];
   return (
     <div id={`cr-seat-${p.id}`} className={`cr-seat ${active ? 'is-active' : ''} ${p.eliminated ? 'is-out' : ''} ${p.connected === false ? 'is-away' : ''} ${p.id === me ? 'is-me' : ''}`} style={{ '--c': info.color }}>
@@ -48,6 +49,7 @@ function Seat({ p, me, active, turn, playing }) {
         <span className="cr-seat__role">{p.eliminated ? 'éliminé' : `${info.title} ${info.name}`}</span>
       </span>
       <span className="cr-seat__count" aria-label={plural(p.count, 'carte')}><Glyph name="core" size={10} strokeWidth={2.4} />{p.count}</span>
+      {noting && <span className="cr-seat__noting" title="Prend des notes"><Icon name="edit" size={11} strokeWidth={2.6} /></span>}
       {active && playing && <TurnTimer key={`${turn?.key}-${turn?.endsAt}`} turn={turn} className="cr-timer cr-timer--seat" />}
     </div>
   );
@@ -362,8 +364,10 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const says = (id, you, they) => (id === me ? `Vous ${you}` : `${nameOf(id)} ${they}`);
   const hostPaused = !!turn?.pausedByHost;
   const playing = !readOnly && room.status === 'playing' && v.status === 'playing';
-  const myTurn = playing && !hostPaused && v.turn === me;
-  const responder = playing && !hostPaused && v.step === 'refute' && v.query?.responder === me;
+  // Between two turns: the table takes notes until everyone has pressed « Continuer ».
+  const waiting = playing && v.waiting ? v.waiting.for : null;
+  const myTurn = playing && !hostPaused && !waiting && v.turn === me;
+  const responder = playing && !hostPaused && !waiting && v.step === 'refute' && v.query?.responder === me;
   const myPos = meP ? v.pawns[meP.suspect] : null;
   const known = useMemo(() => facts(v), [v]);
   const [notes, writeNote] = useNotes(`criminel-notes:${room.id}:${me}:${[...v.hand].sort().join(',')}`);
@@ -406,11 +410,26 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     if (mode === 'accuse') { haptic('heavy'); send({ type: 'accuse', suspect: draft.suspect, weapon: draft.weapon, room: draft.room }); }
   };
   const showCard = (card) => { sound('flip'); haptic('medium'); send({ type: 'show', card }); };
+  const iWait = !!waiting && waiting.includes(me) && !hostPaused;
+  const goOn = () => { sound('pick'); haptic('light'); send({ type: 'continue' }); return true; };
+  // « Passer automatiquement »: kept on this device, for the next games too.
+  const setAutoNext = (on) => {
+    try { localStorage.setItem(AUTO_NEXT_KEY, on ? '1' : '0'); } catch { /* private mode */ }
+    send({ type: 'autoNext', on });
+  };
+  const autoSent = useRef(false);
+  useEffect(() => {
+    if (autoSent.current || !playing || v.autoNext) return;
+    autoSent.current = true;
+    let stored = null;
+    try { stored = localStorage.getItem(AUTO_NEXT_KEY); } catch { /* private mode */ }
+    if (stored === '1') (local ? local.act({ type: 'autoNext', on: true }) : sendAction(room.id, { type: 'autoNext', on: true })).catch(() => {});
+  }, [playing]); // eslint-disable-line react-hooks/exhaustive-deps
   const togglePad = () => { sound(pad ? 'back' : 'pick'); setPad((o) => !o); };
 
   // Keyboard: D roll the die, T the tube, N the notebook, Escape closes a composer.
   const keys = useRef({});
-  keys.current = { rollDie, takeTube, togglePad };
+  keys.current = { rollDie, takeTube, togglePad, goOn: () => iWait && !telling && goOn() };
   useEffect(() => {
     const onKey = (e) => {
       if (e.target.closest?.('input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -419,6 +438,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
       if (key === 'd') k.rollDie();
       if (key === 't') k.takeTube();
       if (key === 'n') k.togglePad();
+      if ((key === 'enter' || key === ' ') && !e.target.closest?.('button')) { if (k.goOn()) e.preventDefault(); }
       if (key === 'escape') { setOpened(null); setSelected(null); }
     };
     window.addEventListener('keydown', onKey);
@@ -434,6 +454,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const answer = (a) => setHerald((h) => (h?.kind === 'suggest' ? { ...h, answers: [...h.answers, { key: uid(), ...a }] } : h));
   const lastEvent = useRef(v.log.at(-1)?.id ?? 0);
   const queueEnd = useRef(0);
+  const [telling, setTelling] = useState(false); // the narrator is still telling what happened
   useEffect(() => {
     const news = v.log.filter((e) => e.id > lastEvent.current);
     lastEvent.current = v.log.at(-1)?.id ?? lastEvent.current;
@@ -512,6 +533,10 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
       }
     }
     queueEnd.current = Date.now() + t;
+    if (t > 0) {
+      setTelling(true);
+      later(t + 250, () => { if (Date.now() >= queueEnd.current) setTelling(false); });
+    }
   }, [v.log]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // My turn after a wait, or a hypothesis to refute: a call.
@@ -545,7 +570,8 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
       suggest: `Vous êtes ${ROOM_INFO[myPos]?.in ?? ''} : formulez une hypothèse.`,
       accuse: 'Vous êtes au noyau : accusez, ou repartez.',
     }[v.step];
-  } else if (meP?.eliminated) status = `Éliminé · ${nameOf(v.turn)} joue…`;
+  } else if (waiting) status = `En attente de ${waiting.filter((id) => id !== me).map(nameOf).join(', ')}…`;
+  else if (meP?.eliminated) status = `Éliminé · ${nameOf(v.turn)} joue…`;
   else status = `${nameOf(v.turn)} ${v.step === 'move' ? 'se déplace…' : v.step === 'suggest' ? 'réfléchit à une hypothèse…' : 'joue…'}`;
 
   const clock = turn?.endsAt && turn.durationMs >= 2000 ? turn : null;
@@ -571,7 +597,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
       </header>
 
       <div className="cr-seats" style={{ '--n': order.length }}>
-        {order.map((p) => <Seat key={p.id} p={p} me={me} active={playing && p.id === activeId} turn={clock} playing={!hostPaused} />)}
+        {order.map((p) => <Seat key={p.id} p={p} me={me} active={playing && !waiting && p.id === activeId} turn={clock} playing={!hostPaused} noting={waiting?.includes(p.id)} />)}
       </div>
 
       <Herald h={heraldShown} nameOf={nameOf} players={players} cardSize={cardSize} />
@@ -607,6 +633,22 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
               onCancel={v.step === 'start' ? () => setOpened(null) : pass}
               busy={busy}
             />
+          ) : iWait && !telling ? (
+            <motion.section key="notes" className="cr-goon" initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0, transition: { duration: 0.15 } }} transition={{ type: 'spring', bounce: 0.3, duration: 0.45 }}>
+              <p className="cr-goon__text">
+                <strong>Le temps de prendre des notes</strong>
+                <small>Ensuite : {v.turn === me ? 'à vous de jouer' : `au tour de ${nameOf(v.turn)}`}.</small>
+              </p>
+              <div className="cr-goon__row">
+                <button type="button" className="cr-btn cr-btn--pad" onClick={togglePad}><Icon name="edit" size={16} strokeWidth={2.2} /> Calepin</button>
+                <button type="button" className="cr-btn is-primary" onClick={goOn} disabled={busy} autoFocus>Continuer</button>
+              </div>
+              <label className="cr-switch">
+                <input type="checkbox" checked={!!v.autoNext} onChange={(e) => setAutoNext(e.target.checked)} />
+                <span className="cr-switch__track" aria-hidden><span /></span>
+                Passer automatiquement
+              </label>
+            </motion.section>
           ) : responder ? (
             <Refute key="refute" query={v.query} nameOf={nameOf} onShow={showCard} busy={busy} />
           ) : (
@@ -674,6 +716,13 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         <div className="settings__group">
           <span className="eyebrow">Partie · salon {room.id}</span>
           <Button variant="secondary" icon="edit" onClick={() => { setSheet(null); setPad(true); }}>Ouvrir le calepin</Button>
+          {!readOnly && room.status === 'playing' && (
+            <label className="cr-switch cr-switch--sheet">
+              <input type="checkbox" checked={!!v.autoNext} onChange={(e) => setAutoNext(e.target.checked)} />
+              <span className="cr-switch__track" aria-hidden><span /></span>
+              Passer automatiquement d’un joueur à l’autre
+            </label>
+          )}
           <Button variant="secondary" icon="book" onClick={() => setSheet('rules')}>Règles de CriminelIO</Button>
           {isHost && room.status === 'playing' && !readOnly && (
             <Button variant="secondary" icon={hostPaused ? 'play' : 'pause'} onClick={() => { setSheet(null); togglePause(); }}>

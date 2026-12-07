@@ -1,9 +1,11 @@
 // CriminelIO as a platform game plugin (see packages/core-server/src/plugin.js).
 import {
-  BOT_LEVELS, GameError, MAX_PLAYERS, MIN_PLAYERS, act, createGame, decide, timeoutAction, viewFor,
+  BOT_LEVELS, GameError, MAX_PLAYERS, MIN_PLAYERS, act, createGame, decide, endWait, timeoutAction, viewFor, waitingFor,
 } from '../engine/index.js';
 
 export const TURN_SECONDS_OPTIONS = [20, 30, 45, 60];
+/** The longest the table waits for someone taking notes between two turns. */
+export const WAIT_NOTES_MS = 90_000;
 
 function sanitizeSettings(base, patch = {}, { memberCount = 1 } = {}) {
   const next = { ...base };
@@ -51,13 +53,17 @@ export function createCriminelPlugin({ pace = 1 } = {}) {
 
     createGame: ({ playerIds, botIds, settings, rng }) => createGame({ playerIds, botIds, settings, rng }),
     act(game, playerId, action, { rng }) {
-      if (game.beat) throw new GameError('WAIT');
+      // Getting ready for the next turn is fine while the table watches.
+      if (game.beat && !['continue', 'autoNext'].includes(action?.type)) throw new GameError('WAIT');
       return act(game, playerId, action, { rng });
     },
 
     pending(game) {
       if (game.status !== 'playing') return null;
       if (game.beat) return { key: `b${game.seq}`, autoMs: Math.round(beatMs(game.beat) * pace) };
+      // Notes between two turns: the platform goes on when everyone is ready (the game says so),
+      // when no one it waits for is here, or after WAIT_NOTES_MS.
+      if (game.waiting) return { key: `w${game.turnNumber}`, autoMs: Math.round(WAIT_NOTES_MS * pace), waitFor: waitingFor(game) };
       // `seq` changes with every action: each step is a new decision (and a new clock).
       const playerId = game.step === 'refute' ? game.query.responder : game.turn;
       return { key: `s${game.seq}`, playerId, botMs: Math.round((PACE.bot[game.step] ?? 1200) * pace) };
@@ -65,7 +71,8 @@ export function createCriminelPlugin({ pace = 1 } = {}) {
 
     // The end of a beat: the next decision starts.
     advance(game) {
-      game.beat = null;
+      if (game.beat) game.beat = null;
+      else endWait(game);
       game.seq += 1;
     },
 

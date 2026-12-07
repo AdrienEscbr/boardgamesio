@@ -35,6 +35,7 @@ export default function Showcase() {
     const bots = BOTS.slice(0, o.n - 1);
     const g = plugin.createGame({ playerIds: [ME, ...bots], botIds: bots, settings: { ...plugin.defaultSettings, ...o }, rng: Math.random });
     g.devId = games;
+    if (AUTO) g.autoNext[ME] = true; // nobody to press « Continuer »
     return g;
   }
   const restart = (patch = {}) => {

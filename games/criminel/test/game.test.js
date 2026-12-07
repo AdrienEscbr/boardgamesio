@@ -28,6 +28,8 @@ function rig(n, hands, solution = { suspect: 'k7', weapon: 'scalpel', room: 'doc
   game.players.forEach((p, i) => { p.suspect = SUSPECTS[i]; p.hand = hands[p.id] ?? []; });
   const used = new Set([...Object.values(solution), ...Object.values(hands).flat()]);
   game.publicCards = ALL_CARDS.filter((c) => !used.has(c));
+  // Everyone goes on by themselves (the pause between turns has its own test).
+  for (const p of game.players) game.autoNext[p.id] = true;
   return game;
 }
 
@@ -265,4 +267,50 @@ test('the pace: robots think before each step, the table pauses on the answers t
   plugin.advance(game);
   assert.equal(plugin.pending(game).playerId, 'B');
   assert.equal(createCriminelPlugin({ pace: 0 }).pending(game).botMs, 0);
+});
+
+test('between two turns the table waits for every human to be ready; robots never hold it', () => {
+  const plugin = createCriminelPlugin();
+  const game = createGame({ playerIds: ['A', 'B', 'R'], botIds: ['R'], rng: zero });
+  const first = game.turn;
+  plugin.act(game, first, { type: 'roll' }, { rng: zero });
+  plugin.act(game, first, { type: 'pass' }, { rng: zero });
+  assert.deepEqual(viewFor(game, 'A').waiting, { ready: [], for: ['A', 'B'] });
+  const pause = plugin.pending(game);
+  assert.deepEqual(pause.waitFor, ['A', 'B']);
+  assert.ok(pause.autoMs >= 30_000);
+  // Nobody plays meanwhile; getting ready changes neither the key nor the next player's clock.
+  throwsCode(() => plugin.act(game, game.turn, { type: 'roll' }, { rng: zero }), 'WAIT');
+  const seq = game.seq;
+  plugin.act(game, 'A', { type: 'continue' }, { rng: zero });
+  plugin.act(game, 'A', { type: 'continue' }, { rng: zero });
+  assert.equal(plugin.pending(game).key, pause.key);
+  assert.deepEqual(plugin.pending(game).waitFor, ['B']);
+  plugin.act(game, 'B', { type: 'continue' }, { rng: zero });
+  assert.equal(game.waiting, null);
+  assert.equal(game.seq, seq);
+  assert.ok(plugin.pending(game).playerId);
+  throwsCode(() => plugin.act(game, 'A', { type: 'continue' }, { rng: zero }), 'WRONG_STEP');
+  // « Passer automatiquement »: B is not waited for any more; A still is.
+  plugin.act(game, 'B', { type: 'autoNext', on: true }, { rng: zero });
+  assert.equal(viewFor(game, 'B').autoNext, true);
+  assert.equal(viewFor(game, 'A').autoNext, false);
+  const next = game.turn;
+  plugin.act(game, next, { type: 'roll' }, { rng: zero });
+  plugin.act(game, next, { type: 'pass' }, { rng: zero });
+  assert.deepEqual(plugin.pending(game).waitFor, ['A']);
+  // The platform stops waiting (too long, or A is away).
+  plugin.advance(game);
+  assert.equal(game.waiting, null);
+  // Turning it on for the last one waited for ends the pause at once.
+  const third = game.turn;
+  plugin.act(game, third, { type: 'roll' }, { rng: zero });
+  plugin.act(game, third, { type: 'pass' }, { rng: zero });
+  plugin.act(game, 'A', { type: 'autoNext', on: true }, { rng: zero });
+  assert.equal(game.waiting, null);
+  // A table of robots never waits.
+  const bots = createGame({ playerIds: ['R1', 'R2', 'R3'], botIds: ['R1', 'R2', 'R3'], rng: zero });
+  plugin.act(bots, bots.turn, { type: 'roll' }, { rng: zero });
+  plugin.act(bots, bots.turn, { type: 'pass' }, { rng: zero });
+  assert.equal(bots.waiting, null);
 });

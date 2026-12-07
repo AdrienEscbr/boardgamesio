@@ -122,3 +122,8 @@ Page `/#/dev/criminel` (`?auto` : je suis joué par un robot ; `&fast` : robots 
   Le récit reste dans l'ordre même quand les réponses arrivent en plusieurs fois. Sur grand écran, le narrateur se tient à gauche du plan, avec de grandes cartes.
 - **Panneau de droite supprimé.** Le dock montre mes cartes en grand, la rangée « On m'a montré », et un bouton « Calepin » (touche N).
 - **Calepin** : il s'ouvre par-dessus le jeu, en plein écran sur téléphone et en grand bloc à droite sur grand écran. C'est un bloc-notes à spirale, papier ligné crème, marge rouge, notes à l'encre bleue manuscrite (police Caveat). La grille tient à l'écran, une ligne par carte. La ligne de l'hypothèse en cours est surlignée. Le journal est écrit à la main sur les lignes.
+- **Temps de notes entre deux joueurs** (demande d'Adrien) :
+  - À la fin de chaque tour, la partie attend que chaque joueur humain touche « Continuer » (ou Entrée). C'est `game.waiting` et l'action `continue`.
+  - Une option « Passer automatiquement » (action `autoNext`) évite d'attendre. Elle se règle dans le panneau et dans les réglages, et elle est gardée sur l'appareil.
+  - Les robots ne font jamais attendre la table. Un crayon s'agite sur le siège des joueurs qui notent encore.
+  - Côté socle, `pending.waitFor` : la pause n'attend pas les joueurs absents, et elle dure au plus 90 s (`WAIT_NOTES_MS`).

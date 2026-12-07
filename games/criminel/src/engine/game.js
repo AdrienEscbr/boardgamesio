@@ -15,6 +15,9 @@
 // After a hypothesis is answered, or a wrong accusation, `game.beat` tells the platform to pause
 // so the whole table can follow it (see the plugin); the engine itself does not wait.
 //
+// Between two turns the table takes notes: `game.waiting` holds until every human player has
+// sent `continue` (or asked to go on by themselves with `autoNext`). Robots never hold it.
+//
 // Everyone starts in the core. Players eliminated by a wrong accusation play no more but still
 // refute; when only one player is left, they win.
 
@@ -100,6 +103,8 @@ export function createGame({ playerIds, botIds = [], settings = {}, rng = Math.r
     reach: null, // { cells: { [cell]: path }, areas: { [id]: path } } after the roll
     query: null, // the hypothesis being refuted
     beat: null, // { kind: 'answers', passes, refuted } | { kind: 'accuse' }: a moment to watch
+    waiting: null, // { ready: [ids] } between two turns, until every human is ready
+    autoNext: {}, // { [id]: true } for players who never hold the table
     suggestions: [], // every hypothesis: { id, by, suspect, weapon, room, passes, refuter, card }
     accusations: [], // { by, suspect, weapon, room, correct }
     log: [],
@@ -125,6 +130,25 @@ function endTurn(game) {
   const p = game.players[game.turnSeat];
   p.pulled = false;
   startTurn(game, (game.turnSeat + 1) % game.players.length);
+  if (game.status === 'playing') {
+    game.waiting = { ready: [] };
+    settleWait(game);
+  }
+}
+
+/** The human players the table still waits for before the next turn. */
+export function waitingFor(game) {
+  if (!game.waiting) return [];
+  return game.players.filter((p) => !p.isBot && !game.autoNext[p.id] && !game.waiting.ready.includes(p.id)).map((p) => p.id);
+}
+
+function settleWait(game) {
+  if (game.waiting && waitingFor(game).length === 0) game.waiting = null;
+}
+
+/** The pause between two turns is over (everyone is ready, or the platform stops waiting). */
+export function endWait(game) {
+  game.waiting = null;
 }
 
 function finish(game, winner) {
@@ -164,12 +188,28 @@ export function startOptions(game, p) {
  *   accuse { suspect, weapon, room }   in the core, at 'start' or 'accuse'
  *   show { card }                 'refute', the responder: the card shown to the asker
  *   pass                          'move' (stay), 'suggest', 'accuse': end the turn
+ *   continue                      anyone, between two turns: I have taken my notes
+ *   autoNext { on }               anyone, any time: do not wait for me between turns
  */
 export function act(game, playerId, action, { rng = Math.random } = {}) {
   if (game.status !== 'playing') throw new GameError('GAME_OVER');
   const p = playerOf(game, playerId);
   if (!p) throw new GameError('NOT_IN_GAME');
   const type = action?.type;
+
+  if (type === 'autoNext') {
+    if (action.on) game.autoNext[playerId] = true;
+    else delete game.autoNext[playerId];
+    settleWait(game); // no new decision: `seq` (and the clocks) stay
+    return null;
+  }
+  if (type === 'continue') {
+    if (!game.waiting) throw new GameError('WRONG_STEP');
+    if (!game.waiting.ready.includes(playerId)) game.waiting.ready.push(playerId);
+    settleWait(game); // no new decision: `seq` (and the clocks) stay
+    return null;
+  }
+  if (game.waiting) throw new GameError('WAIT');
 
   if (type === 'show') {
     show(game, p, action.card);
@@ -371,6 +411,8 @@ export function viewFor(game, viewerId) {
       return e.playerId === viewerId || e.to === viewerId || over ? { ...e } : { ...e, card: null };
     }),
     solution: over || me?.eliminated ? { ...game.solution } : null,
+    waiting: game.waiting ? { ready: [...game.waiting.ready], for: waitingFor(game) } : null,
+    autoNext: !!game.autoNext[viewerId],
     seq: game.seq,
     winnerId: game.winnerId,
     results: game.results,
