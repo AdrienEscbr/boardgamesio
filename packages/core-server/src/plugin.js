@@ -28,9 +28,12 @@
  *
  * @typedef {{ rng: () => number, now: number, auto?: boolean, isHost?: boolean }} Ctx
  * @typedef {{ turn: object | null, nickname: (id: string) => string }} ViewCtx
- * @typedef {{ key: string, playerId?: string, autoMs?: number, durationMs?: number, botMs?: number }} Pending
+ * @typedef {{ key: string, playerId?: string, autoMs?: number, durationMs?: number, botMs?: number, waitFor?: string[] }} Pending
  *           `botMs`: how long a robot "thinks" before this decision (default: the platform's
  *           0.7-1.4 s), for moves the table should have time to follow.
+ *           `waitFor` (with `autoMs`): the players this pause waits for (« Continuer »). When
+ *           none of them is present, the platform calls `advance` at once; otherwise after
+ *           `autoMs`, unless an action ends the pause first (keep `key` while it lasts).
  */
 
 const REQUIRED = ['id', 'name', 'minPlayers', 'maxPlayers', 'defaultSettings', 'sanitizeSettings', 'createGame', 'act', 'pending', 'timeoutAction', 'isFinished', 'view'];

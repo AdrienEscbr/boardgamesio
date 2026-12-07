@@ -57,13 +57,36 @@ const race = {
 /** The same game without robots. */
 const raceNoBots = { ...race, id: 'race-nobots', bot: undefined };
 
+/** Race where, after each move, the table waits for everyone to be ready (`waitFor`). */
+const raceNotes = {
+  ...raceNoBots,
+  id: 'race-notes',
+  createGame: (opts) => ({ ...race.createGame(opts), ready: null }),
+  act(game, playerId, action, ctx) {
+    if (action.type === 'ready') {
+      if (!game.ready) throw new GameError('WRONG_STEP');
+      game.ready.push(playerId);
+      if (game.order.every((id) => game.ready.includes(id))) game.ready = null;
+      return;
+    }
+    if (game.ready) throw new GameError('WAIT');
+    race.act(game, playerId, action, ctx);
+    if (!game.winner) game.ready = [];
+  },
+  pending: (game) => (game.winner ? null
+    : game.ready ? { key: `w${game.turn}`, autoMs: 60_000, waitFor: game.order.filter((id) => !game.ready.includes(id)) }
+      : race.pending(game)),
+  advance: (game) => { game.ready = null; },
+  view: (game, viewerId, ctx) => ({ ...race.view(game, viewerId, ctx), ready: game.ready }),
+};
+
 let server;
 let url;
 const clients = new Set();
 
 before(async () => {
   server = createPlatformServer({
-    games: [scrabbleAnyWord, race, raceNoBots, tarot, naval, p4, dutch, cactus, blackjack, dekou],
+    games: [scrabbleAnyWord, race, raceNoBots, raceNotes, tarot, naval, p4, dutch, cactus, blackjack, dekou],
     origins: [],
     timings: { lobbyGraceMs: 150, awayTurnMs: 150, botMinMs: 20, botMaxMs: 40 },
   });
@@ -204,6 +227,39 @@ test("an absent player's turn is played automatically after a short delay", asyn
   assert.equal(after.game.currentPlayerId, present.session.playerId);
   assert.ok(after.turn.endsAt > after.serverNow);
   present.close();
+});
+
+test('a pause that waits for players ends when they are ready, and does not wait for the absent', async () => {
+  const host = await connect();
+  const guest = await connect();
+  const { room } = await host.call('room:create', { gameId: 'race-notes' });
+  await guest.call('room:join', { roomId: room.id });
+  assert.equal((await host.call('room:start', { roomId: room.id })).ok, true);
+  const act = (who, action) => who.call('game:action', { roomId: room.id, action });
+  let state = (await host.call('room:sync', { roomId: room.id })).room;
+  const first = state.turn.playerId === host.session.playerId ? host : guest;
+  const second = first === host ? guest : host;
+  assert.equal((await act(first, { type: 'add', n: 1 })).ok, true);
+  state = (await host.call('room:sync', { roomId: room.id })).room;
+  assert.deepEqual(state.game.ready, []);
+  assert.equal((await act(second, { type: 'add', n: 1 })).error, 'WAIT');
+  await act(host, { type: 'ready' });
+  await wait(60);
+  state = (await host.call('room:sync', { roomId: room.id })).room;
+  assert.equal(state.game.ready.length, 1, 'still waiting for the other player');
+  await act(guest, { type: 'ready' });
+  state = (await host.call('room:sync', { roomId: room.id })).room;
+  assert.equal(state.game.ready, null);
+  assert.equal(state.turn.playerId, second.session.playerId);
+  // Next pause: the guest goes away; once the host is ready, nobody holds the table.
+  assert.equal((await act(second, { type: 'add', n: 1 })).ok, true);
+  guest.close();
+  await wait(60);
+  await act(host, { type: 'ready' });
+  await wait(60);
+  state = (await host.call('room:sync', { roomId: room.id })).room;
+  assert.equal(state.game.ready, null);
+  host.close();
 });
 
 test('moves go through the generic game:action command', async () => {
