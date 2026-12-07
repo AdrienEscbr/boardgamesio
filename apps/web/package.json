@@ -9,6 +9,7 @@
     "@bgio/dekou": "*",
     "@bgio/uinio": "*",
     "@bgio/cactus": "*",
+    "@bgio/criminel": "*",
     "@bgio/dutch": "*",
     "@bgio/mind": "*",
     "@bgio/naval": "*",

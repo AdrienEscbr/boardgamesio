@@ -36,7 +36,7 @@ export const MAP = [
 export const WIDTH = MAP[0].length;
 export const HEIGHT = MAP.length;
 export const CORE = 'core';
-const AREA_OF = {
+export const AREA_OF = {
   O: 'observatory', P: 'bridge', L: 'lab', S: 'greenhouse', I: 'infirmary',
   Q: 'quarters', R: 'mess', M: 'engine', A: 'dock', N: CORE,
 };

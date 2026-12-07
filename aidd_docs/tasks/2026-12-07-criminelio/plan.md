@@ -1,6 +1,6 @@
 ---
 objective: "Ajouter CriminelIO, un jeu de déduction sur plateau (qui, avec quoi, où) dans une station spatiale, de 3 à 6 joueurs, robots possibles."
-status: en cours (étape 1 faite)
+status: en cours (étapes 1 et 2 faites, maquette à relire avec Adrien)
 ---
 
 # Plan: CriminelIO (déduction sur plateau, station spatiale)
@@ -50,7 +50,7 @@ Plateau : grille d'environ 17 × 17 cases, pensée pour le téléphone. Les 9 mo
 | # | Phase | Commit |
 | - | ----- | ------ |
 | 1 ✅ | Moteur (plateau, déplacements, hypothèses, réfutations, accusations) + plugin + robots + tests + arène | `CriminelIO : moteur, robots et plugin` |
-| 2 | Maquette visuelle `/#/dev/criminel` : plan de station, pions, dé, cartes, fiche d'enquête | `CriminelIO : maquette visuelle` |
+| 2 ✅ | Maquette visuelle `/#/dev/criminel` : plan de station, pions, dé, cartes, fiche d'enquête | `CriminelIO : maquette visuelle` |
 | 3 | Écran de jeu complet, enregistrement dans `apps/server` et `apps/web`, docs | `CriminelIO : écran de jeu…` |
 
 ## Impact
@@ -80,3 +80,25 @@ Arène (`node games/criminel/scripts/arena.js`), 300 parties :
 - 3 robots difficiles : 10,7 tours chacun ;
 - 3 robots faciles : environ 38 tours chacun (ils ne déduisent presque rien) ;
 - aucune fausse accusation, décision la plus lente < 20 ms.
+
+## Étape 2 : maquette
+
+Page `/#/dev/criminel` (`?auto` : je suis joué par un robot ; `&fast` : robots rapides ; `&n=3..6`). `Game.jsx` est l'écran de jeu complet, partagé avec l'étape 3 par la prop `local`.
+
+- Plan holographique en SVG, tiré de la carte ASCII du moteur : coque, dalles de couloir, modules en verre teinté avec leur glyphe en filigrane, portes lumineuses, noyau en réacteur animé, trappes de tubes, armes dans les modules.
+- Feedforward :
+  - après le dé, les cases accessibles s'allument en vague, à partir du pion ;
+  - au survol (premier toucher sur mobile, le second valide), le chemin s'affiche en pointillés, avec un pion fantôme au bout ;
+  - les trappes de tube clignotent quand on peut les prendre ;
+  - dans le compositeur d'hypothèse, les cartes déjà connues sont barrées et étiquetées (« à moi », « public », le nom de qui l'a).
+- Feedback :
+  - le dé roule ;
+  - le pion marche case par case avec un tic par case ;
+  - le tube dématérialise le pion ;
+  - un suspect appelé est aspiré dans le module ;
+  - l'hypothèse est projetée en trois cartes au-dessus du module ;
+  - les réponses s'affichent en bulles sous les sièges, dans l'ordre (« Rien », « Montre une carte ») ;
+  - la carte montrée vole d'un siège à l'autre, retournée pour les autres. Quand elle m'est destinée, elle passe au centre face visible, puis se range dans la fiche, dont la ligne s'allume ;
+  - à l'accusation, le dossier s'ouvre au noyau et ses trois cartes se retournent (vert si juste, rouge si faux).
+- Compositeur d'hypothèse et d'accusation, et panneau de réfutation : ils montent du dock, sans fenêtre modale. L'accusation demande une confirmation.
+- Fiche d'enquête (grille cartes × joueurs, remplie toute seule pour le certain, marques ✗ ? ✓ gardées sur l'appareil) et journal des hypothèses. Sur téléphone, elle s'ouvre dans une feuille du bas ; sur grand écran (≥ 960 px), elle est dans un panneau latéral.
