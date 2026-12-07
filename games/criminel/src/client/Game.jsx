@@ -354,6 +354,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const [pad, setPad] = useState(false); // the notebook, laid over the game
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [tubeHint, setTubeHint] = useState(null); // the dock's tube button is pointed at
   const [draft, setDraft] = useState({});
   const [opened, setOpened] = useState(null); // 'suggest' | 'accuse' opened from the start step
   const [herald, setHerald] = useState(null);
@@ -649,6 +650,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
           onTarget={goTo}
           tube={myTurn && v.step === 'start' ? v.options?.tube : null}
           onTube={takeTube}
+          tubeHint={tubeHint}
           focus={herald?.kind === 'suggest' ? herald.room : mode === 'suggest' ? myPos : null}
         />
       </main>
@@ -700,7 +702,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
                       <button type="button" className="cr-btn is-primary cr-roll" onClick={rollDie} disabled={busy}>
                         <DieFace value={5} size={22} /> Lancer le dé
                       </button>
-                      {v.options?.tube && <button type="button" className="cr-btn" onClick={takeTube} disabled={busy}><Glyph name="tube" size={18} /> Tube → {ROOM_INFO[v.options.tube].short}</button>}
+                      {v.options?.tube && <button type="button" className="cr-btn" onClick={takeTube} disabled={busy} onPointerEnter={() => setTubeHint(myPos)} onPointerLeave={() => setTubeHint(null)} onFocus={() => setTubeHint(myPos)} onBlur={() => setTubeHint(null)}><Glyph name="tube" size={18} /> Tube → {ROOM_INFO[v.options.tube].short}</button>}
                       {v.options?.suggest && <button type="button" className="cr-btn" onClick={() => setOpened('suggest')} disabled={busy}><Glyph name={myPos} size={18} /> Hypothèse ici</button>}
                       {v.options?.accuse && <button type="button" className="cr-btn is-accuse" onClick={() => setOpened('accuse')} disabled={busy}><Glyph name="core" size={18} /> Accuser</button>}
                     </>

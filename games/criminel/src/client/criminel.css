@@ -561,3 +561,16 @@ span.cp-cell { display: grid; place-items: center; }
   .cr-seat.is-asked { scale: 1.04; }
   .cr-seats { padding-inline: 8px; }
 }
+
+/* ---- a tube's destination, shown when the hatch (or the tube button) is pointed at ---- */
+.cr-tube { cursor: pointer; }
+.cr-tube.is-shown { color: var(--amber); }
+.cr-tube.is-shown .cr-tube__hit { fill: rgba(255, 194, 92, 0.2); stroke: var(--amber); stroke-width: 0.4; }
+.cr-tubehint { animation: cr-fade 160ms ease-out; }
+@keyframes cr-fade { from { opacity: 0; } }
+.cr-tubehint__arc { fill: none; stroke: var(--amber); stroke-width: 0.9; stroke-linecap: round; stroke-dasharray: 2 1.8; filter: drop-shadow(0 0 1.5px rgba(255, 194, 92, 0.8)); }
+@media (prefers-reduced-motion: no-preference) { .cr-tubehint__arc { animation: cr-march 600ms linear infinite; } }
+.cr-tubehint__end { fill: rgba(255, 194, 92, 0.18); stroke: var(--amber); stroke-width: 0.6; }
+.cr-label.is-tube rect { fill: rgba(42, 26, 4, 0.92); stroke: var(--amber); }
+.cr-label.is-tube text { fill: #ffd99a; }
+.cr-area.is-tube-end .cr-area__rim { stroke: var(--amber); stroke-width: 1.2; fill: rgba(255, 194, 92, 0.1); }

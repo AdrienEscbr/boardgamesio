@@ -142,6 +142,30 @@ function Pawn({ suspect, at, move, me, active, eliminated, ghost }) {
   );
 }
 
+/** A tube's way: a dashed arc to the opposite hatch, and the destination's name by the hatch. */
+function TubeHint({ from }) {
+  const to = TUBES[from];
+  const a = tubeSpot(from);
+  const b = tubeSpot(to);
+  const mid = { x: (WIDTH * U) / 2, y: (HEIGHT * U) / 2 };
+  // Bend the arc away from the centre, so it does not cross the core.
+  const ctl = { x: mid.x + (a.y < mid.y ? 1 : -1) * 38, y: mid.y + (a.x < mid.x ? -1 : 1) * 30 };
+  const text = `→ ${ROOM_INFO[to].short.toUpperCase()}`;
+  const w = text.length * 3.3 + 7;
+  const left = TUBE_SIDE[from] === 0;
+  const tx = left ? a.x + 5 : a.x - 5 - w;
+  return (
+    <g className="cr-tubehint" pointerEvents="none">
+      <path d={`M${a.x} ${a.y} Q${ctl.x} ${ctl.y} ${b.x} ${b.y}`} className="cr-tubehint__arc" />
+      <circle cx={b.x} cy={b.y} r="5.2" className="cr-tubehint__end" />
+      <g className="cr-label is-tube">
+        <rect x={tx} y={a.y - 3.2} width={w} height="6.4" rx="3.2" />
+        <text x={tx + w / 2} y={a.y + 1.4} textAnchor="middle">{text}</text>
+      </g>
+    </g>
+  );
+}
+
 function Weapon({ weapon, room }) {
   const at = weaponSpot(room, weapon);
   return (
@@ -164,8 +188,11 @@ function Weapon({ weapon, room }) {
  * @param onTube   take the tube
  * @param focus    an area to spotlight (a hypothesis being made there)
  */
-export default function Board({ v, players, me, targets, selected, onTarget, tube, onTube, focus }) {
+export default function Board({ v, players, me, targets, selected, onTarget, tube, onTube, focus, tubeHint }) {
   const [hover, setHover] = useState(null);
+  // A tube pointed at (hover, a tap, or the dock's tube button): where it leads is shown.
+  const [tubeHover, setTubeHover] = useState(null);
+  const shownTube = tubeHover ?? tubeHint ?? null;
   const moves = useMemo(() => lastMoves(v.log, players), [v.log, players]);
   const meP = players.find((p) => p.id === me);
   const myPos = meP ? v.pawns[meP.suspect] : null;
@@ -248,7 +275,7 @@ export default function Board({ v, players, me, targets, selected, onTarget, tub
       {Object.entries(RECT).map(([id, r]) => {
         const isCore = id === CORE;
         const reach = reachAreas?.has(id);
-        const cls = `cr-area ${isCore ? 'is-core' : ''} ${reach ? 'is-reach' : ''} ${preview === id ? 'is-preview' : ''} ${focus === id ? 'is-focus' : ''} ${myPos === id ? 'is-here' : ''}`;
+        const cls = `cr-area ${shownTube && TUBES[shownTube] === id ? 'is-tube-end' : ''} ${isCore ? 'is-core' : ''} ${reach ? 'is-reach' : ''} ${preview === id ? 'is-preview' : ''} ${focus === id ? 'is-focus' : ''} ${myPos === id ? 'is-here' : ''}`;
         return (
           <g
             key={id}
@@ -305,7 +332,16 @@ export default function Board({ v, players, me, targets, selected, onTarget, tub
         const at = tubeSpot(id);
         const live = tube && id === v.pawns[meP?.suspect];
         return (
-          <g key={id} className={`cr-tube ${live ? 'is-live' : ''}`} transform={`translate(${at.x - 4} ${at.y - 4})`} onClick={live ? onTube : undefined} role={live ? 'button' : undefined} aria-label={live ? `Prendre le tube vers ${ROOM_INFO[tube].name}` : undefined}>
+          <g
+            key={id}
+            className={`cr-tube ${live ? 'is-live' : ''} ${shownTube === id ? 'is-shown' : ''}`}
+            transform={`translate(${at.x - 4} ${at.y - 4})`}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setTubeHover(id)}
+            onPointerLeave={(e) => e.pointerType === 'mouse' && setTubeHover((h) => (h === id ? null : h))}
+            onClick={live ? onTube : () => setTubeHover((h) => (h === id ? null : id))}
+            role="button"
+            aria-label={live ? `Prendre le tube vers ${ROOM_INFO[tube].name}` : `Tube de maintenance vers ${ROOM_INFO[TUBES[id]].name}`}
+          >
             <title>{`Tube de maintenance → ${ROOM_INFO[TUBES[id]].name}`}</title>
             <rect x="-1" y="-1" width="10" height="10" rx="3" className="cr-tube__hit" />
             <g transform="scale(0.333)"><Glyph name="tube" bare strokeWidth={2} /></g>
@@ -340,6 +376,9 @@ export default function Board({ v, players, me, targets, selected, onTarget, tub
           />
         );
       })}
+
+      {/* where a tube leads (over the pawns) */}
+      {shownTube && <TubeHint from={shownTube} />}
     </svg>
   );
 }
