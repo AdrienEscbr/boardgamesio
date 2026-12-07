@@ -15,7 +15,7 @@ import { ROOMS, SUSPECTS, WEAPONS } from '../engine/cards.js';
 import { CORE } from '../engine/board.js';
 import Board from './Board.jsx';
 import { DataCard, DieFace, Glyph, Insignia } from './art.jsx';
-import { Journal, MyCards, Sheet, facts, useNotes } from './Notebook.jsx';
+import { Evidence, Journal, MyCards, Sheet, facts, useNotes } from './Notebook.jsx';
 import RulesSheet from './RulesSheet.jsx';
 import { ROOM_INFO, SUSPECT_INFO, WEAPON_INFO, cardName, cardShort, plural, theory } from './i18n.js';
 import './criminel.css';
@@ -106,37 +106,56 @@ function Projection({ fx }) {
   );
 }
 
-/** A card shown: it flies from the one who shows it to the one who asked (face down for the others). */
+/** A card shown between two other players: it flies face down from one seat to the other. */
 function Flight({ f, onDone }) {
   const [path] = useState(() => {
     const a = rectOf(`cr-seat-${f.from}`);
-    const b = f.toMe ? rectOf('cr-notes-anchor') ?? rectOf(`cr-seat-${f.to}`) : rectOf(`cr-seat-${f.to}`);
-    if (!a || !b) return null;
-    return { a: centre(a), b: centre(b) };
+    const b = rectOf(`cr-seat-${f.to}`);
+    return a && b ? { a: centre(a), b: centre(b) } : null;
   });
   useEffect(() => {
-    const t = setTimeout(onDone, f.delay + (f.toMe ? 2600 : 1300));
+    const t = setTimeout(onDone, 1300);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!path || reduced()) return null;
   const { a, b } = path;
-  const mid = { x: window.innerWidth / 2, y: window.innerHeight * 0.42 };
-  // Shown to me: it comes to the middle, turns over so I can read it, then files itself away.
-  const keys = f.toMe
-    ? { x: [a.x, mid.x, mid.x, b.x], y: [a.y, mid.y, mid.y, b.y], scale: [0.35, 1.25, 1.25, 0.2], opacity: [0, 1, 1, 0.2], rotateY: [180, 0, 0, 0] }
-    : { x: [a.x, (a.x + b.x) / 2, b.x], y: [a.y, Math.min(a.y, b.y) + 40, b.y], scale: [0.3, 0.6, 0.3], opacity: [0, 1, 0], rotateY: f.card ? [0, 0, 0] : [180, 180, 180] };
   return (
     <motion.div
       className="cr-flight"
       initial={{ x: a.x, y: a.y, opacity: 0 }}
-      animate={keys}
-      transition={{ duration: f.toMe ? 2.4 : 1.1, delay: f.delay / 1000, times: f.toMe ? [0, 0.22, 0.75, 1] : [0, 0.5, 1], ease: 'easeInOut' }}
+      animate={{ x: [a.x, (a.x + b.x) / 2, b.x], y: [a.y, Math.max(a.y, b.y) + 60, b.y], scale: [0.3, 0.6, 0.3], opacity: [0, 1, 0] }}
+      transition={{ duration: 1.1, times: [0, 0.5, 1], ease: 'easeInOut' }}
       aria-hidden
     >
-      <span className="cr-flight__inner">
-        <span className="cr-flight__face"><DataCard card={f.card} size={92} /></span>
-        <span className="cr-flight__back"><DataCard back size={92} /></span>
-      </span>
+      <span className="cr-flight__inner"><DataCard card={f.card} back={!f.card} size={92} /></span>
+    </motion.div>
+  );
+}
+
+/**
+ * A card shown to me: it comes from the seat of whoever shows it, turns over, and stays in
+ * front of me, big, until I tap « Noté ». Only I see it.
+ */
+function ShownToMe({ ev, from, onClose }) {
+  const [off] = useState(() => {
+    const r = rectOf(`cr-seat-${ev.by}`);
+    if (!r) return { x: 0, y: -200 };
+    const c = centre(r);
+    return { x: c.x - window.innerWidth / 2, y: c.y - window.innerHeight * 0.4 };
+  });
+  return (
+    <motion.div className="cr-shown" role="dialog" aria-label={`${from} vous montre ${cardName(ev.card)}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }}>
+      <motion.div
+        className="cr-shown__card"
+        initial={reduced() ? { opacity: 0 } : { x: off.x, y: off.y, scale: 0.25, rotateY: 180 }}
+        animate={{ x: 0, y: 0, scale: 1, rotateY: 0, opacity: 1 }}
+        exit={{ y: 30, scale: 0.9, opacity: 0, transition: { duration: 0.2 } }}
+        transition={{ type: 'spring', bounce: 0.3, duration: 0.8 }}
+      >
+        <span className="cr-shown__from"><Insignia suspect={ev.suspect} size={22} /> {from} vous montre</span>
+        <DataCard card={ev.card} size={150} />
+        <button type="button" className="cr-btn is-primary" onClick={onClose} autoFocus>Noté</button>
+      </motion.div>
     </motion.div>
   );
 }
@@ -340,7 +359,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const [flights, setFlights] = useState([]);
   const [reveal, setReveal] = useState(null);
   const [roll, setRoll] = useState(null);
-  const [fresh, setFresh] = useState(null); // a card just shown to me: its row glows
+  const [shown, setShown] = useState(null); // a card shown to me, until I close it
   const [ending, setEnding] = useState(v.status === 'finished'); // after the file's reveal
   useToastPlacement('top');
 
@@ -357,7 +376,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const responder = playing && !hostPaused && v.step === 'refute' && v.query?.responder === me;
   const myPos = meP ? v.pawns[meP.suspect] : null;
   const known = useMemo(() => facts(v), [v]);
-  const [notes, cycle] = useNotes(`criminel:${room.id}:${me}:${[...v.hand].sort().join(',')}`);
+  const [notes, writeNote] = useNotes(`criminel-notes:${room.id}:${me}:${[...v.hand].sort().join(',')}`);
   // The strip starts with me: the others follow in the order they answer my hypotheses.
   const mySeat = Math.max(0, v.mySeat);
   const order = players.map((_, k) => players[(mySeat + k) % players.length]);
@@ -464,10 +483,15 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         later(at, () => {
           say(e.playerId, mine ? `Vous montrez ${cardShort(e.card)}` : 'Montre une carte', 'show', 2400);
           sound('flip');
-          if (toMe) { haptic('success'); later(900, () => sound('success')); later(2300, () => setFresh({ card: e.card, key: e.id })); }
-          setFlights((f) => [...f, { id: uid(), from: e.playerId, to: e.to, card: e.card, toMe, delay: 0 }]);
+          if (toMe) {
+            haptic('success');
+            later(500, () => sound('success'));
+            setShown({ key: e.id, card: e.card, by: e.playerId, suspect: who?.suspect });
+          } else if (!mine) {
+            setFlights((f) => [...f, { id: uid(), from: e.playerId, to: e.to, card: e.card }]);
+          }
         });
-        t += toMe ? 2400 : 1200;
+        t += 1200;
       } else if (e.type === 'unrefuted') {
         later(t, () => {
           sound('whistle');
@@ -498,7 +522,6 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     if (now && !wasMine.current) { sound('turn'); haptic('turn'); }
     wasMine.current = now;
   }, [myTurn, responder]);
-  useEffect(() => { if (fresh) { const t = setTimeout(() => setFresh(null), 3000); return () => clearTimeout(t); } return undefined; }, [fresh]);
 
   const togglePause = async () => {
     if (local) { local.togglePause?.(); return; }
@@ -532,17 +555,21 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
 
   const notebook = (
     <div className="cr-notebook">
-      <div id={wide ? 'cr-notes-anchor' : undefined} className="cr-notebook__hand">
+      <div className="cr-notebook__hand">
         <span className="eyebrow">Mes cartes</span>
         <MyCards hand={v.hand} size={wide ? 58 : 54} />
         {v.publicCards.length > 0 && <span className="cr-notebook__pub">Visibles de tous : {v.publicCards.map(cardShort).join(', ')}</span>}
+      </div>
+      <div className="cr-notebook__hand">
+        <span className="eyebrow">On m’a montré</span>
+        <Evidence v={v} nameOf={nameOf} size={wide ? 58 : 54} />
       </div>
       <div className="cr-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'sheet'} className={tab === 'sheet' ? 'is-on' : ''} onClick={() => setTab('sheet')}>Fiche</button>
         <button type="button" role="tab" aria-selected={tab === 'log'} className={tab === 'log' ? 'is-on' : ''} onClick={() => setTab('log')}>Journal <small>{v.suggestions.length}</small></button>
       </div>
       {tab === 'sheet'
-        ? <Sheet v={v} players={order} me={me} notes={notes} onCycle={(c, p) => { sound('tick'); cycle(c, p); }} highlight={fresh ? [fresh.card] : highlight} />
+        ? <Sheet v={v} players={order} me={me} notes={notes} onWrite={writeNote} highlight={highlight} />
         : <Journal v={v} nameOf={nameOf} me={me} />}
     </div>
   );
@@ -624,7 +651,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
                   </>
                 )}
                 {!wide && (
-                  <button type="button" className="cr-btn cr-btn--notes" onClick={() => setSheet('notes')} id={wide ? undefined : 'cr-notes-anchor'}>
+                  <button type="button" className="cr-btn cr-btn--notes" onClick={() => setSheet('notes')}>
                     <Icon name="edit" size={16} strokeWidth={2.2} /> Fiche
                   </button>
                 )}
@@ -639,6 +666,9 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         {order.map((p) => bubbles[p.id] && <SeatBubble key={bubbles[p.id].key} id={p.id} bubble={bubbles[p.id]} />)}
       </AnimatePresence>
       <AnimatePresence>{projection && <Projection key={projection.key} fx={projection} />}</AnimatePresence>
+      <AnimatePresence>
+        {shown && <ShownToMe key={shown.key} ev={shown} from={nameOf(shown.by)} onClose={() => { sound('back'); setShown(null); }} />}
+      </AnimatePresence>
       {flights.map((f) => <Flight key={f.id} f={f} onDone={() => setFlights((all) => all.filter((x) => x.id !== f.id))} />)}
       <AnimatePresence>
         {reveal && <FileReveal key={reveal.key} a={reveal.a} who={reveal.who} solution={v.solution ?? (reveal.a.correct ? reveal.a : null)} onDone={() => setReveal(null)} />}

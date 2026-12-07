@@ -9,6 +9,16 @@ import { Glyph, Insignia } from './art.jsx';
 import { ROOM_INFO, SUSPECT_INFO, WEAPON_INFO } from './i18n.js';
 
 const U = 10;
+/** Pawn size (scale of a 24-unit insignia) and slot spacing inside a module. */
+const PAWN = 0.42;
+const SLOT = 10.5;
+/** The corridor texture (floor.*) repeats every 2 cells. */
+const FLOOR_TILE = 2 * U;
+
+// Illustrations dropped into ./assets (see assets/README.md) replace the vector look, one by one:
+// <area id>.webp|png|jpg for a module or the core, floor.* (seamless) for the corridors.
+const ART_FILES = import.meta.glob('./assets/*.{webp,png,jpg,jpeg,avif}', { eager: true, import: 'default', query: '?url' });
+const ART = Object.fromEntries(Object.entries(ART_FILES).map(([path, url]) => [path.match(/([\w-]+)\.\w+$/)[1], url]));
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- geometry, computed once -------------------------------------------------------------
@@ -49,14 +59,15 @@ export function spotOf(pos, suspect) {
   const r = RECT[pos];
   const i = SUSPECTS.indexOf(suspect);
   if (pos === CORE) {
-    const a = (i / SUSPECTS.length) * Math.PI * 2 - Math.PI / 2;
+    // No pawn straight above or below the centre: the label sits at the bottom.
+    const a = (i / SUSPECTS.length) * Math.PI * 2 - Math.PI / 3;
     return { x: r.x + r.w / 2 + Math.cos(a) * 14, y: r.y + r.h / 2 + Math.sin(a) * 14 };
   }
-  return { x: r.x + r.w / 2 + ((i % 3) - 1) * 9, y: r.y + r.h / 2 + (Math.floor(i / 3) - 0.5) * 9 + 1 };
+  return { x: r.x + r.w / 2 + ((i % 3) - 1) * SLOT, y: r.y + r.h / 2 + (Math.floor(i / 3) - 0.5) * SLOT + 1.5 };
 }
 const weaponSpot = (room, weapon) => {
   const r = RECT[room];
-  return { x: r.x + r.w / 2 + (WEAPONS.indexOf(weapon) - 2.5) * 7, y: r.y + r.h - 5.5 };
+  return { x: r.x + r.w / 2 + (WEAPONS.indexOf(weapon) - 2.5) * 7.6, y: r.y + r.h - 4.6 };
 };
 
 /** The latest move of each pawn in the log: how it got where it is (walk, tube, pulled). */
@@ -72,6 +83,18 @@ function lastMoves(log, players) {
 }
 
 // ---- pieces -----------------------------------------------------------------------------
+
+/** A module's name on a dark band across its top: readable over any illustration. */
+function Label({ r, text, core = false }) {
+  const w = Math.min(r.w - 6, text.length * 3.3 + 7);
+  const y = core ? r.y + r.h - 8.5 : r.y + 2.2;
+  return (
+    <g className={`cr-label ${core ? 'is-core' : ''}`} pointerEvents="none">
+      <rect x={r.x + (r.w - w) / 2} y={y} width={w} height="6.4" rx="3.2" />
+      <text x={r.x + r.w / 2} y={y + 4.6} textAnchor="middle">{text}</text>
+    </g>
+  );
+}
 
 function Pawn({ suspect, at, move, me, active, eliminated, ghost }) {
   const mx = useMotionValue(at.x);
@@ -108,10 +131,11 @@ function Pawn({ suspect, at, move, me, active, eliminated, ghost }) {
   const color = SUSPECT_INFO[suspect].color;
   return (
     <motion.g className={`cr-pawn ${me ? 'is-me' : ''} ${active ? 'is-active' : ''} ${eliminated ? 'is-out' : ''} ${ghost ? 'is-neutral' : ''}`} style={{ x: mx, y: my, opacity: op }} data-suspect={suspect}>
-      {active && <circle className="cr-pawn__halo" r="6.4" fill="none" stroke={color} />}
-      <g transform="scale(0.34)"><Insignia suspect={suspect} bare dim={ghost} /></g>
-      {me && <circle r="4.9" fill="none" stroke="#fff" strokeWidth="0.55" strokeDasharray="1.4 1" />}
-      {eliminated && <path d="M-2.6-2.6 2.6 2.6M2.6-2.6-2.6 2.6" stroke="#ff5f57" strokeWidth="1.1" strokeLinecap="round" />}
+      <circle r="5.6" className="cr-pawn__shadow" />
+      {active && <circle className="cr-pawn__halo" r="7.4" fill="none" stroke={color} />}
+      <g transform={`scale(${PAWN})`}><Insignia suspect={suspect} bare dim={ghost} /></g>
+      {me && <circle r="6" fill="none" stroke="#fff" strokeWidth="0.65" strokeDasharray="1.6 1.1" />}
+      {eliminated && <path d="M-3.2-3.2 3.2 3.2M3.2-3.2-3.2 3.2" stroke="#ff5f57" strokeWidth="1.3" strokeLinecap="round" />}
     </motion.g>
   );
 }
@@ -121,8 +145,8 @@ function Weapon({ weapon, room }) {
   return (
     <motion.g className="cr-weapon" initial={false} animate={{ x: at.x, y: at.y }} transition={{ type: 'spring', bounce: 0.25, duration: 0.8 }}>
       <title>{WEAPON_INFO[weapon].name}</title>
-      <circle r="3.1" className="cr-weapon__disc" />
-      <g transform="translate(-2.3 -2.3) scale(0.19)"><Glyph name={weapon} bare strokeWidth={2.2} /></g>
+      <circle r="3.5" className="cr-weapon__disc" />
+      <g transform="translate(-2.6 -2.6) scale(0.217)"><Glyph name={weapon} bare strokeWidth={2.2} /></g>
     </motion.g>
   );
 }
@@ -173,13 +197,28 @@ export default function Board({ v, players, me, targets, selected, onTarget, tub
         <pattern id="cr-grid" width="2.5" height="2.5" patternUnits="userSpaceOnUse">
           <path d="M2.5 0H0V2.5" fill="none" stroke="#7cc4ff" strokeOpacity="0.06" strokeWidth="0.3" />
         </pattern>
+        <linearGradient id="cr-art-shade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#040a16" stopOpacity="0.35" />
+          <stop offset="0.5" stopColor="#040a16" stopOpacity="0.05" />
+          <stop offset="1" stopColor="#040a16" stopOpacity="0.4" />
+        </linearGradient>
+        {Object.entries(RECT).map(([id, r]) => (
+          <clipPath key={id} id={`cr-clip-${id}`}><rect x={r.x + 0.8} y={r.y + 0.8} width={r.w - 1.6} height={r.h - 1.6} rx={id === CORE ? 9 : 4} /></clipPath>
+        ))}
+        {ART.floor && (
+          <pattern id="cr-floor-tex" width={FLOOR_TILE} height={FLOOR_TILE} patternUnits="userSpaceOnUse" x="0" y="0">
+            <image href={ART.floor} width={FLOOR_TILE} height={FLOOR_TILE} preserveAspectRatio="none" />
+          </pattern>
+        )}
+        <clipPath id="cr-clip-hull"><rect x="-3.5" y="-3.5" width={WIDTH * U + 7} height={HEIGHT * U + 7} rx="10" /></clipPath>
       </defs>
 
       {/* hull */}
       <rect className="cr-hull" x="-3.5" y="-3.5" width={WIDTH * U + 7} height={HEIGHT * U + 7} rx="10" />
+      {ART.floor && <rect x="-3.5" y="-3.5" width={WIDTH * U + 7} height={HEIGHT * U + 7} rx="10" fill="url(#cr-floor-tex)" className="cr-floor-art" />}
 
       {/* corridor plates */}
-      <g className="cr-floor">
+      <g className={`cr-floor ${ART.floor ? 'has-art' : ''}`}>
         {CELLS.map((c) => {
           const r = rowOf(c);
           const col = colOf(c);
@@ -221,20 +260,32 @@ export default function Board({ v, players, me, targets, selected, onTarget, tub
             {isCore ? (
               <>
                 <rect x={r.x + 1} y={r.y + 1} width={r.w - 2} height={r.h - 2} rx="9" className="cr-area__shell" />
+                {ART[id] && <image href={ART[id]} x={r.x} y={r.y} width={r.w} height={r.h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#cr-clip-${id})`} />}
                 <circle cx={r.x + r.w / 2} cy={r.y + r.h / 2} r={r.w / 2 - 1} fill="url(#cr-core-glow)" className="cr-core__glow" />
                 <g className="cr-core__rings" style={{ transformOrigin: `${r.x + r.w / 2}px ${r.y + r.h / 2}px` }}>
                   <circle cx={r.x + r.w / 2} cy={r.y + r.h / 2} r="19" fill="none" strokeDasharray="3 2.2" />
                   <circle cx={r.x + r.w / 2} cy={r.y + r.h / 2} r="9" fill="none" strokeDasharray="1.2 1.6" />
                 </g>
-                <g transform={`translate(${r.x + r.w / 2 - 5} ${r.y + r.h / 2 - 5}) scale(${10 / 24})`} className="cr-core__glyph"><Glyph name="core" bare strokeWidth={1.4} /></g>
-                <text x={r.x + r.w / 2} y={r.y + r.h - 3.2} className="cr-area__label is-core" textAnchor="middle">NOYAU</text>
+                {!ART[id] && <g transform={`translate(${r.x + r.w / 2 - 5} ${r.y + r.h / 2 - 5}) scale(${10 / 24})`} className="cr-core__glyph"><Glyph name="core" bare strokeWidth={1.4} /></g>}
+                <rect x={r.x + 1} y={r.y + 1} width={r.w - 2} height={r.h - 2} rx="9" className="cr-area__rim" />
+                <Label r={r} text="NOYAU" core />
               </>
             ) : (
               <>
                 <rect x={r.x + 0.8} y={r.y + 0.8} width={r.w - 1.6} height={r.h - 1.6} rx="4" className="cr-area__shell" />
-                <rect x={r.x + 0.8} y={r.y + 0.8} width={r.w - 1.6} height={r.h - 1.6} rx="4" fill="url(#cr-grid)" pointerEvents="none" />
-                <g transform={`translate(${r.x + r.w / 2 - 11} ${r.y + r.h / 2 - 11}) scale(${22 / 24})`} className="cr-area__mark"><Glyph name={id} bare strokeWidth={1.2} /></g>
-                <text x={r.x + r.w / 2} y={r.y + 6} className="cr-area__label" textAnchor="middle">{ROOM_INFO[id].short.toUpperCase()}</text>
+                {ART[id] ? (
+                  <>
+                    <image href={ART[id]} x={r.x} y={r.y} width={r.w} height={r.h} preserveAspectRatio="xMidYMid slice" clipPath={`url(#cr-clip-${id})`} />
+                    <rect x={r.x + 0.8} y={r.y + 0.8} width={r.w - 1.6} height={r.h - 1.6} rx="4" fill="url(#cr-art-shade)" pointerEvents="none" />
+                  </>
+                ) : (
+                  <>
+                    <rect x={r.x + 0.8} y={r.y + 0.8} width={r.w - 1.6} height={r.h - 1.6} rx="4" fill="url(#cr-grid)" pointerEvents="none" />
+                    <g transform={`translate(${r.x + r.w / 2 - 11} ${r.y + r.h / 2 - 9} ) scale(${22 / 24})`} className="cr-area__mark"><Glyph name={id} bare strokeWidth={1.2} /></g>
+                  </>
+                )}
+                <rect x={r.x + 0.8} y={r.y + 0.8} width={r.w - 1.6} height={r.h - 1.6} rx="4" className="cr-area__rim" />
+                <Label r={r} text={ROOM_INFO[id].short.toUpperCase()} />
               </>
             )}
           </g>
@@ -266,7 +317,7 @@ export default function Board({ v, players, me, targets, selected, onTarget, tub
       {previewPath && (
         <g className="cr-path" pointerEvents="none">
           <polyline points={previewPath.map((p) => `${p.x},${p.y}`).join(' ')} />
-          <g transform={`translate(${previewPath.at(-1).x} ${previewPath.at(-1).y})`} opacity="0.6"><g transform="scale(0.34)"><Insignia suspect={meP.suspect} bare /></g></g>
+          <g transform={`translate(${previewPath.at(-1).x} ${previewPath.at(-1).y})`} opacity="0.6"><g transform={`scale(${PAWN})`}><Insignia suspect={meP.suspect} bare /></g></g>
         </g>
       )}
 

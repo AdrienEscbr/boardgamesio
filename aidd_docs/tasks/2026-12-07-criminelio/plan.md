@@ -102,3 +102,10 @@ Page `/#/dev/criminel` (`?auto` : je suis joué par un robot ; `&fast` : robots 
   - à l'accusation, le dossier s'ouvre au noyau et ses trois cartes se retournent (vert si juste, rouge si faux).
 - Compositeur d'hypothèse et d'accusation, et panneau de réfutation : ils montent du dock, sans fenêtre modale. L'accusation demande une confirmation.
 - Fiche d'enquête (grille cartes × joueurs, remplie toute seule pour le certain, marques ✗ ? ✓ gardées sur l'appareil) et journal des hypothèses. Sur téléphone, elle s'ouvre dans une feuille du bas ; sur grand écran (≥ 960 px), elle est dans un panneau latéral.
+
+### Retours d'Adrien sur la maquette (2026-12-07)
+
+- **Images** : Adrien fournit les illustrations des modules, du noyau et du sol des couloirs. Elles se déposent dans `games/criminel/src/client/assets/`, et le plateau les prend sans toucher au code. Liste, formats et prompts : `assets/README.md`. Sans image, le dessin vectoriel reste.
+- **Lisibilité** : noms des modules sur un bandeau sombre, pions, armes et dalles plus grands et plus contrastés.
+- **Cartes montrées** : la carte qu'on me montre arrive en grand depuis le siège de celui qui la montre, et reste affichée jusqu'à « Noté ». La fiche garde la rangée « On m'a montré », avec qui l'a montrée.
+- **Fiche sans assistance** : seules mes cartes et les cartes publiques sont pré-remplies. Chaque autre case est un champ libre de 4 caractères au plus. Le compositeur ne marque plus que mes cartes et les cartes publiques.

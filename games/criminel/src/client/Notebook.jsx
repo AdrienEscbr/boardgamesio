@@ -1,15 +1,14 @@
-// The investigation sheet: one row per card, one column per player. What I know for sure is
-// filled in by itself (my cards, the public ones, the cards shown to me); my own marks cycle
-// ✗ → ? → ✓ → empty with a tap, and are kept on this device. The log lists every hypothesis.
+// The investigation sheet: one row per card, one column per player. Only my own cards and the
+// public ones are filled in; every other cell is mine to fill, up to 4 characters (✗, ?, an
+// initial…), kept on this device. The log lists every hypothesis.
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES } from '../engine/cards.js';
 import { DataCard, Glyph, Insignia } from './art.jsx';
 import { CATEGORY_LABELS, SUSPECT_INFO, cardName, cardShort, theory } from './i18n.js';
 
-const CYCLE = ['', 'x', '?', 'v'];
-const MARK = { x: '✗', '?': '?', v: '✓' };
+export const NOTE_MAX = 4;
 
-/** Notes kept per game on this device. */
+/** Notes kept per game on this device: `{ card: { playerId: text } }`. */
 export function useNotes(key) {
   const [notes, setNotes] = useState(() => {
     try { return JSON.parse(localStorage.getItem(key) ?? '{}'); } catch { return {}; }
@@ -17,30 +16,30 @@ export function useNotes(key) {
   useEffect(() => {
     try { localStorage.setItem(key, JSON.stringify(notes)); } catch { /* private mode */ }
   }, [key, notes]);
-  const cycle = (card, col) => setNotes((n) => {
-    const now = n[card]?.[col] ?? '';
-    return { ...n, [card]: { ...n[card], [col]: CYCLE[(CYCLE.indexOf(now) + 1) % CYCLE.length] } };
-  });
-  return [notes, cycle];
+  const write = (card, col, text) => setNotes((n) => ({ ...n, [card]: { ...n[card], [col]: String(text).slice(0, NOTE_MAX) } }));
+  return [notes, write];
 }
 
-/** What I know for sure about each card: who holds it (or 'public'). */
+/** What the sheet fills in by itself: my cards, and the public ones. */
 export function facts(v) {
   const out = {};
   for (const c of v.publicCards) out[c] = 'public';
   for (const c of v.hand) out[c] = v.me;
-  for (const s of v.suggestions) if (s.by === v.me && s.card) out[s.card] = s.refuter;
   return out;
 }
 
-export function Sheet({ v, players, me, notes, onCycle, highlight }) {
+/** The cards shown to me so far, newest first: `[{ card, by, turn }]`. */
+export function shownToMe(v) {
+  return v.suggestions.filter((s) => s.by === v.me && s.card).map((s) => ({ card: s.card, by: s.refuter, turn: s.turn })).reverse();
+}
+
+export function Sheet({ v, players, me, notes, onWrite, highlight }) {
   const known = useMemo(() => facts(v), [v]);
-  const cols = players;
   return (
-    <div className="cr-sheet" style={{ '--cols': cols.length }}>
+    <div className="cr-sheet" style={{ '--cols': players.length }}>
       <div className="cr-sheet__head">
         <span />
-        {cols.map((p) => (
+        {players.map((p) => (
           <span key={p.id} className={`cr-sheet__who ${p.id === me ? 'is-me' : ''}`} title={p.nickname}>
             <Insignia suspect={p.suspect} size={18} dim={p.eliminated} />
             <small>{p.id === me ? 'Moi' : p.nickname.slice(0, 4)}</small>
@@ -52,9 +51,8 @@ export function Sheet({ v, players, me, notes, onCycle, highlight }) {
           <span className="cr-sheet__cat">{CATEGORY_LABELS[cat]}s</span>
           {cards.map((card) => {
             const holder = known[card];
-            const out = !!holder;
             return (
-              <div key={card} className={`cr-sheet__row ${out ? 'is-out' : ''} ${highlight?.includes(card) ? 'is-hl' : ''}`}>
+              <div key={card} className={`cr-sheet__row ${holder ? 'is-out' : ''} ${highlight?.includes(card) ? 'is-hl' : ''}`}>
                 <span className="cr-sheet__card">
                   {cat === 'suspect'
                     ? <span className="cr-dot" style={{ background: SUSPECT_INFO[card].color }} />
@@ -62,26 +60,47 @@ export function Sheet({ v, players, me, notes, onCycle, highlight }) {
                   <span className="cr-sheet__name">{cardShort(card)}</span>
                   {holder === 'public' && <span className="cr-sheet__pub">public</span>}
                 </span>
-                {cols.map((p) => {
-                  const auto = holder === p.id;
-                  const mark = auto ? 'v' : notes[card]?.[p.id] ?? '';
+                {players.map((p) => {
+                  const who = p.id === me ? 'moi' : p.nickname;
+                  if (holder === p.id) return <span key={p.id} className="cr-sheet__cell is-auto" aria-label={`${cardName(card)} : ma carte`}>✓</span>;
+                  if (holder === 'public') return <span key={p.id} className="cr-sheet__cell is-pub" aria-hidden />;
                   return (
-                    <button
+                    <input
                       key={p.id}
-                      type="button"
-                      className={`cr-sheet__cell ${auto ? 'is-auto' : ''} is-${mark === '?' ? 'maybe' : mark || 'none'}`}
-                      disabled={auto || holder === 'public'}
-                      onClick={() => onCycle(card, p.id)}
-                      aria-label={`${cardName(card)}, ${p.id === me ? 'moi' : p.nickname} : ${auto ? 'détient la carte' : mark ? { x: 'ne l’a pas', '?': 'peut-être', v: 'l’a' }[mark] : 'inconnu'}`}
-                    >
-                      {MARK[mark] ?? ''}
-                    </button>
+                      className="cr-sheet__cell"
+                      value={notes[card]?.[p.id] ?? ''}
+                      maxLength={NOTE_MAX}
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      enterKeyHint="next"
+                      onChange={(e) => onWrite(card, p.id, e.target.value)}
+                      onFocus={(e) => e.target.select()}
+                      aria-label={`${cardName(card)}, ${who} : note`}
+                    />
                   );
                 })}
               </div>
             );
           })}
         </div>
+      ))}
+    </div>
+  );
+}
+
+/** The cards shown to me, as evidence: each with who showed it. */
+export function Evidence({ v, nameOf, size = 54 }) {
+  const list = shownToMe(v);
+  if (!list.length) return <span className="cr-notebook__none">Personne ne vous a encore montré de carte.</span>;
+  return (
+    <div className="cr-mycards">
+      {list.map((e) => (
+        <span key={`${e.card}-${e.turn}`} className="cr-evidence">
+          <DataCard card={e.card} size={size} />
+          <small>{nameOf(e.by)}</small>
+        </span>
       ))}
     </div>
   );
