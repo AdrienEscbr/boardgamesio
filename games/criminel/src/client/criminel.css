@@ -536,3 +536,28 @@ span.cp-cell { display: grid; place-items: center; }
 .cp-layer.is-split:not(.is-wide) .cp-tabs { padding-block: 0 4px; }
 .cp-layer.is-split:not(.is-wide) .cp-tabs button { font-size: 16px; padding-block: 2px 1px; }
 .cp-layer.is-split:not(.is-wide) .cp-close { width: 30px; height: 30px; }
+
+/* ---- the player being asked for a card: their seat steps forward ---- */
+.cr-seats { padding-bottom: 14px; }
+.cr-seat.is-asked {
+  z-index: 1; scale: 1.08; translate: 0 2px;
+  background: color-mix(in oklab, var(--amber) 16%, rgba(16, 30, 54, 0.9));
+  box-shadow: inset 0 0 0 2px var(--amber), 0 0 24px -2px rgba(255, 194, 92, 0.8);
+  transition: scale 260ms var(--ease-spring, ease), box-shadow 200ms ease, background 200ms ease;
+}
+@media (prefers-reduced-motion: no-preference) { .cr-seat.is-asked.is-asked:not(.is-pass):not(.is-show) { animation: cr-asked 0.9s ease-in-out infinite alternate; } }
+@keyframes cr-asked { to { box-shadow: inset 0 0 0 2px var(--amber), 0 0 34px 2px rgba(255, 194, 92, 0.9); } }
+.cr-seat.is-asked.is-pass { box-shadow: inset 0 0 0 2px rgba(255, 95, 87, 0.8); background: color-mix(in oklab, var(--red) 12%, rgba(16, 30, 54, 0.9)); scale: 1.02; }
+.cr-seat.is-asked.is-show { box-shadow: inset 0 0 0 2px var(--cyan), 0 0 26px -2px rgba(124, 243, 255, 0.9); background: color-mix(in oklab, var(--cyan) 14%, rgba(16, 30, 54, 0.9)); }
+.cr-seat__asked {
+  position: absolute; bottom: -9px; left: 50%; translate: -50% 0; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+  font-size: 9.5px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: #2a1800; background: var(--amber);
+  box-shadow: 0 3px 8px -2px rgba(0, 0, 0, 0.6); animation: cr-pop 220ms var(--ease-spring, ease);
+}
+@keyframes cr-pop { from { opacity: 0; scale: 0.6; } }
+.cr-seat.is-pass .cr-seat__asked { color: #fff; background: var(--red); }
+.cr-seat.is-show .cr-seat__asked { color: #04202a; background: var(--cyan); }
+@media (max-width: 620px) {
+  .cr-seat.is-asked { scale: 1.04; }
+  .cr-seats { padding-inline: 8px; }
+}

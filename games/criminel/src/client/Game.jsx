@@ -26,6 +26,8 @@ const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 const rectOf = (id) => document.getElementById(id)?.getBoundingClientRect() ?? null;
 const uid = () => `${Date.now()}-${Math.random()}`;
 const AUTO_NEXT_KEY = 'criminel:autoNext';
+/** A player is shown as questioned this long before their answer is told. */
+const ASK_LEAD = 650;
 
 /** Time left, as a draining bar (CSS animation, no re-render). */
 function TurnTimer({ turn, className = 'cr-timer' }) {
@@ -39,10 +41,10 @@ function TurnTimer({ turn, className = 'cr-timer' }) {
 }
 
 /** A player in the strip: insignia, name, rank and role, cards held, the clock when it is theirs. */
-function Seat({ p, me, active, turn, playing, noting }) {
+function Seat({ p, me, active, asked, clock, turn, playing, noting }) {
   const info = SUSPECT_INFO[p.suspect];
   return (
-    <div id={`cr-seat-${p.id}`} className={`cr-seat ${active ? 'is-active' : ''} ${p.eliminated ? 'is-out' : ''} ${p.connected === false ? 'is-away' : ''} ${p.id === me ? 'is-me' : ''}`} style={{ '--c': info.color }}>
+    <div id={`cr-seat-${p.id}`} className={`cr-seat ${active ? 'is-active' : ''} ${asked ? `is-asked is-${asked}` : ''} ${p.eliminated ? 'is-out' : ''} ${p.connected === false ? 'is-away' : ''} ${p.id === me ? 'is-me' : ''}`} style={{ '--c': info.color }}>
       <span className="cr-seat__badge"><Insignia suspect={p.suspect} size={30} dim={p.eliminated} /></span>
       <span className="cr-seat__who">
         <span className="cr-seat__name">{p.id === me ? 'Vous' : p.nickname}{p.isBot && <Icon name="bot" size={12} strokeWidth={2.4} />}</span>
@@ -50,7 +52,12 @@ function Seat({ p, me, active, turn, playing, noting }) {
       </span>
       <span className="cr-seat__count" aria-label={plural(p.count, 'carte')}><Glyph name="core" size={10} strokeWidth={2.4} />{p.count}</span>
       {noting && <span className="cr-seat__noting" title="Prend des notes"><Icon name="edit" size={11} strokeWidth={2.6} /></span>}
-      {active && playing && <TurnTimer key={`${turn?.key}-${turn?.endsAt}`} turn={turn} className="cr-timer cr-timer--seat" />}
+      {asked && (
+        <span className="cr-seat__asked" aria-label="Interrogé">
+          {asked === 'pass' ? '✗ rien' : asked === 'show' ? 'montre' : 'interrogé'}
+        </span>
+      )}
+      {clock && playing && <TurnTimer key={`${turn?.key}-${turn?.endsAt}`} turn={turn} className="cr-timer cr-timer--seat" />}
     </div>
   );
 }
@@ -464,6 +471,9 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
   const later = (ms, fn) => { if (ms <= 0) fn(); else timers.current.push(setTimeout(fn, ms)); };
   const announce = (h) => setHerald({ key: uid(), ...h });
+  // Who is being asked for a card right now, and what they answered: { id, result }.
+  const [asking, setAsking] = useState(null);
+  const question = (id, result = null, onlyIf) => setAsking((q) => (onlyIf && q?.id !== onlyIf ? q : id ? { id, result } : null));
   const answer = (a) => setHerald((h) => (h?.kind === 'suggest' ? { ...h, answers: [...h.answers, { key: uid(), ...a }] } : h));
   const lastEvent = useRef(v.log.at(-1)?.id ?? 0);
   const queueEnd = useRef(0);
@@ -513,11 +523,15 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         });
         t += PACE.hypothesis;
       } else if (e.type === 'noCard') {
-        later(at, () => { sound('tick'); answer({ kind: 'pass', id }); });
+        later(at - ASK_LEAD, () => question(id));
+        later(at, () => { sound('tick'); answer({ kind: 'pass', id }); question(id, 'pass'); });
         t += PACE.pass;
       } else if (e.type === 'show') {
         const toMe = e.to === me;
+        later(at - ASK_LEAD, () => question(id));
+        later(at + 1600, () => question(null, null, id));
         later(at, () => {
+          question(id, 'show');
           sound('flip');
           answer({ kind: 'show', id, card: toMe || mine ? e.card : null });
           if (toMe) {
@@ -530,7 +544,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         });
         t += PACE.answer;
       } else if (e.type === 'unrefuted') {
-        later(at, () => { sound('whistle'); answer({ kind: 'none', id }); });
+        later(at, () => { sound('whistle'); answer({ kind: 'none', id }); question(null); });
         t += PACE.answer;
       } else if (e.type === 'accuse') {
         later(at, () => {
@@ -588,7 +602,11 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   else status = `${nameOf(v.turn)} ${v.step === 'move' ? 'se déplace…' : v.step === 'suggest' ? 'réfléchit à une hypothèse…' : 'joue…'}`;
 
   const clock = turn?.endsAt && turn.durationMs >= 2000 ? turn : null;
-  const activeId = v.step === 'refute' ? v.query?.responder : v.turn;
+  // The player whose turn it is stays lit; the one questioned stands out beside them (as told by
+  // the narrator, or, once it has caught up, the one the table waits for).
+  const activeId = v.turn;
+  const clockId = v.step === 'refute' ? v.query?.responder : v.turn;
+  const asked = asking ?? (playing && v.step === 'refute' && !telling ? { id: v.query.responder, result: null } : null);
   const highlight = v.query ? [v.query.suspect, v.query.weapon, v.query.room] : herald?.kind === 'suggest' ? herald.cards : null;
   const heraldShown = herald ?? { key: 'start', kind: 'muted', playerId: v.turn, title: 'L’enquête commence', caption: `${nameOf(v.turn)} ouvre le bal.` };
   const cardSize = wide ? 92 : 46;
@@ -610,7 +628,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
       </header>
 
       <div className="cr-seats" style={{ '--n': order.length }}>
-        {order.map((p) => <Seat key={p.id} p={p} me={me} active={playing && !waiting && p.id === activeId} turn={clock} playing={!hostPaused} noting={waiting?.includes(p.id)} />)}
+        {order.map((p) => <Seat key={p.id} p={p} me={me} active={playing && !waiting && p.id === activeId} asked={asked?.id === p.id ? asked.result ?? 'asked' : null} clock={playing && !waiting && p.id === clockId} turn={clock} playing={!hostPaused} noting={waiting?.includes(p.id)} />)}
       </div>
 
       <Herald h={heraldShown} nameOf={nameOf} players={players} cardSize={cardSize} />
