@@ -541,9 +541,12 @@ test('criminel: a human investigates against two robots over the network, never 
   let state = (await host.call('room:sync', { roomId: room.id })).room;
   for (let guard = 0; guard < 3000 && state.status !== 'finished'; guard++) {
     const v = state.game;
-    // Hidden information stays hidden: no other hand, no file (unless I accused wrongly).
-    assert.ok(v.players.every((p) => p.hand === undefined));
-    if (!v.players.find((p) => p.id === me).eliminated) assert.equal(v.solution, null);
+    // Hidden information stays hidden while the game is on: no other hand, no file (unless I
+    // accused wrongly). Once solved, everything opens during the last pause before the results.
+    if (v.status === 'playing') {
+      assert.ok(v.players.every((p) => p.hand === undefined));
+      if (!v.players.find((p) => p.id === me).eliminated) assert.equal(v.solution, null);
+    }
     const mine = v.status === 'playing' && !v.waiting
       && (v.step === 'refute' ? v.query.responder === me : v.turn === me);
     if (mine) {
