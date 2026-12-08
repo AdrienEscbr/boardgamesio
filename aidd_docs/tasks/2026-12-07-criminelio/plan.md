@@ -132,3 +132,16 @@ Page `/#/dev/criminel` (`?auto` : je suis joué par un robot ; `&fast` : robots 
 - **Rester dans son module** (choix d'Adrien, 2026-12-08) : constat de départ, les modules voisins sont à 4-7 cases, donc avec un dé on n'atteint un autre module qu'environ 1 tour sur 3.
   - Après le dé, « Rester » dans un module mène à l'hypothèse sur place. Au noyau, il mène à l'accusation. Dans un couloir, il finit le tour. Un joueur bloqué dans un module a droit aussi à l'hypothèse.
   - Les robots restent quand le module peut encore être celui du dossier et qu'aucun autre n'est à portée. Ils ne restent pas là où ils viennent de demander : sinon, les robots faciles répétaient la même hypothèse sans fin.
+
+## Étape 3 : jeu complet et branchement (2026-12-08)
+
+- Descripteur client `index.js` : auteur Adrien, 3 à 6 joueurs, robots, « Temps par décision ».
+- Écrans :
+  - couverture (trois cartes du dossier) ;
+  - réglages du salon (niveau des robots) ;
+  - résultats (dossier ouvert, puis chaque enquêteur avec son rôle, ses hypothèses et son accusation).
+- Branché dans `apps/server/index.js`, `apps/web/src/games.js` et les deux `package.json`.
+- Une dernière pause `solved` (6 s) laisse le dossier s'ouvrir avant l'écran de résultats (`isFinished` reste faux pendant ce temps).
+- Test réseau (`server.test.js`) : un humain et deux robots jouent une partie entière par le serveur. L'humain ne voit jamais les mains des robots ni le dossier.
+- Docs mises à jour : project-brief, README, testing, codebase-map, architecture et CLAUDE.md (`waitFor`, `botMs`).
+- La page de revue `/#/dev/criminel` affiche maintenant l'écran de résultats en fin de partie.

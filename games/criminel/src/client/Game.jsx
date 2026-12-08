@@ -737,7 +737,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         {reveal && <FileReveal key={reveal.key} a={reveal.a} who={reveal.who} solution={v.solution ?? (reveal.a.correct ? reveal.a : null)} onDone={() => setReveal(null)} />}
       </AnimatePresence>
       <AnimatePresence>
-        {finished && ending && !reveal && !readOnly && <Ending key="end" v={v} nameOf={nameOf} me={me} onNext={local?.onFinished ?? onExitBoard} />}
+        {finished && ending && !reveal && !readOnly && <Ending key="end" v={v} nameOf={nameOf} me={me} onNext={local?.onFinished ?? (room.status === 'playing' ? null : onExitBoard)} />}
       </AnimatePresence>
 
       {/* While I choose a hypothesis (or a card to show), the notebook leaves the dock free. */}

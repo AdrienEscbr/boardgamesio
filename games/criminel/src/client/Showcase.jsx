@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GameError } from '../engine/index.js';
 import { createCriminelPlugin } from '../server/index.js';
 import Game from './Game.jsx';
+import Results from './Results.jsx';
 import './i18n.js';
 
 const ME = 'me';
@@ -27,6 +28,7 @@ export default function Showcase() {
   const [, setVersion] = useState(0);
   const [turn, setTurn] = useState(null);
   const [paused, setPaused] = useState(false);
+  const [results, setResults] = useState(false); // the platform's results screen, after the end
   const timer = useRef(null);
   const bump = () => setVersion((x) => x + 1);
 
@@ -44,6 +46,7 @@ export default function Showcase() {
     setGame(make(next));
     setTurn(null);
     setPaused(false);
+    setResults(false);
   };
 
   // The platform's loop: robots after a short think, my clock.
@@ -89,7 +92,7 @@ export default function Showcase() {
       bump();
     },
     togglePause: () => setPaused((p) => !p),
-    onFinished: () => restart(),
+    onFinished: () => setResults(true),
   };
   const finished = plugin.isFinished(game);
   const room = {
@@ -103,7 +106,9 @@ export default function Showcase() {
 
   return (
     <>
-      <Game key={game.devId} room={room} local={local} />
+      {results && finished
+        ? <Results room={room} me={ME} onViewBoard={() => setResults(false)} />
+        : <Game key={game.devId} room={room} local={local} />}
       <details className="cr-devbar"><summary>revue</summary>
         <label>Joueurs <select value={opts.n} onChange={(e) => restart({ n: Number(e.target.value) })}>{[3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select></label>
         <label>Robots <select value={opts.botLevel} onChange={(e) => restart({ botLevel: e.target.value })}>{['easy', 'normal', 'hard'].map((l) => <option key={l}>{l}</option>)}</select></label>

@@ -102,7 +102,7 @@ export function createGame({ playerIds, botIds = [], settings = {}, rng = Math.r
     die: null,
     reach: null, // { cells: { [cell]: path }, areas: { [id]: path } } after the roll
     query: null, // the hypothesis being refuted
-    beat: null, // { kind: 'answers', passes, refuted } | { kind: 'accuse' }: a moment to watch
+    beat: null, // { kind: 'answers', passes, refuted } | { kind: 'accuse' | 'solved' }: a moment to watch
     waiting: null, // { ready: [ids] } between two turns, until every human is ready
     autoNext: {}, // { [id]: true } for players who never hold the table
     suggestions: [], // every hypothesis: { id, by, suspect, weapon, room, passes, refuter, card }
@@ -365,7 +365,10 @@ function accuse(game, p, { suspect, weapon, room }) {
   const correct = suspect === solution.suspect && weapon === solution.weapon && room === solution.room;
   game.accusations.push({ by: p.id, turn: game.turnNumber, suspect, weapon, room, correct });
   log(game, { type: 'accuse', playerId: p.id, suspect, weapon, room, correct });
-  if (correct) return finish(game, p);
+  if (correct) {
+    game.beat = { kind: 'solved' }; // the table watches the file open before the results
+    return finish(game, p);
+  }
   p.eliminated = true;
   game.beat = { kind: 'accuse' };
   const left = active(game);

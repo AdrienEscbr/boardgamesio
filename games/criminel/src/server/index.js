@@ -40,10 +40,11 @@ export const PACE = {
   pass: 900, // each player who has none of the cards
   answer: 2200, // the card shown, or nobody could refute
   accuse: 4300, // the file opening at the core
+  solved: 6000, // the right accusation: the file opens, then the results
 };
 
 /** How long the table watches a beat. */
-export const beatMs = (beat) => (beat.kind === 'accuse' ? PACE.accuse : PACE.hypothesis + beat.passes * PACE.pass + PACE.answer);
+export const beatMs = (beat) => (beat.kind === 'answers' ? PACE.hypothesis + beat.passes * PACE.pass + PACE.answer : PACE[beat.kind]);
 
 /** `pace`: 1 in play, 0 in tests (no pause at all). */
 export function createCriminelPlugin({ pace = 1 } = {}) {
@@ -63,7 +64,8 @@ export function createCriminelPlugin({ pace = 1 } = {}) {
     },
 
     pending(game) {
-      if (game.status !== 'playing') return null;
+      // The last beat (the file opening) plays before the platform shows the results.
+      if (game.status !== 'playing' && !game.beat) return null;
       if (game.beat) return { key: `b${game.seq}`, autoMs: Math.round(beatMs(game.beat) * pace) };
       // Notes between two turns: the platform goes on when everyone is ready (the game says so),
       // when no one it waits for is here, or (safety net only) after WAIT_NOTES_MS.
@@ -82,7 +84,7 @@ export function createCriminelPlugin({ pace = 1 } = {}) {
 
     // Time out or away: a "normal" robot plays for the player.
     timeoutAction,
-    isFinished: (game) => game.status === 'finished',
+    isFinished: (game) => game.status === 'finished' && !game.beat,
 
     view(game, viewerId, { turn, nickname }) {
       const v = viewFor(game, viewerId);
