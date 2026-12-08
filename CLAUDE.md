@@ -30,7 +30,7 @@ Un seul serveur héberge tous les jeux ; un seul site les présente. Chaque jeu 
 
 Le socle :
 
-- `packages/core-server` — Express + Socket.IO. `sessions.js` (identité et reconnexion), `rooms.js` (salons, hôte, robots, chrono, absences, pause). Le socle pilote la partie via `pending(game)` : `{ key, playerId }` = on attend un joueur (chrono, puis `timeoutAction`) ; `{ key, autoMs }` = le socle appelle `advance` après la pause ; `null` = partie finie. **`key` doit changer à chaque nouvelle décision** (c'est ce qui réarme le chrono). Origines CORS : `CLIENT_ORIGIN` (liste séparée par des virgules) + réseau local.
+- `packages/core-server` — Express + Socket.IO. `sessions.js` (identité et reconnexion), `rooms.js` (salons, hôte, robots, chrono, absences, pause). Le socle pilote la partie via `pending(game)` : `{ key, playerId }` = on attend un joueur (chrono, puis `timeoutAction`) ; `{ key, autoMs }` = le socle appelle `advance` après la pause (`waitFor` : la pause attend ces joueurs, sauf les absents) ; `botMs` optionnel = délai d'un robot choisi par le jeu ; `null` = partie finie. **`key` doit changer à chaque nouvelle décision** (c'est ce qui réarme le chrono). Origines CORS : `CLIENT_ORIGIN` (liste séparée par des virgules) + réseau local.
 - `packages/ui` — design system et état client (React 19, zustand, motion). `lib/socket.js` choisit le serveur : `VITE_SERVER_URL`, sinon `:3001` sur le même hôte en dev, sinon le serveur Render en prod.
 - `apps/server/index.js` et `apps/web/src/games.js` — les deux registres où brancher un jeu.
 
@@ -49,7 +49,7 @@ Invariants :
 ## Conventions
 
 - Interface et messages de commit en français, préfixés par le nom du jeu (`P4IO : …`, `BoardGamesIO : …` pour le socle). Code et commentaires en anglais.
-- Le tableau des jeux du README n'est pas à jour (NavalIO et P4IO manquent).
+- Le tableau des jeux du README n'est pas à jour (NavalIO, P4IO et CactusIO manquent).
 
 ## Memory Management
 

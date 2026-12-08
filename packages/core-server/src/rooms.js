@@ -389,16 +389,23 @@ export class RoomManager {
     const stillCurrent = () => room.status === 'playing' && room.turn?.key === key && this.rooms.get(room.id) === room;
 
     if (pending.autoMs != null) {
+      // A pause that waits for players (`waitFor`) does not wait for those who are away.
+      const holding = pending.waitFor?.some((id) => !this.isBot(room, id) && this.isPresent(room, id));
+      const delay = pending.waitFor && !holding ? 0 : Math.max(0, turn.endsAt - now);
       room.timers.turn = setTimeout(() => {
         if (!stillCurrent()) return;
         this._safely(room, () => { plugin.advance(room.game, { rng: this.rng, now: this.now(), auto: true }); this._afterChange(room); });
-      }, Math.max(0, turn.endsAt - now));
+      }, delay);
       return;
     }
 
     const actor = pending.playerId;
     if (this.isBot(room, actor)) {
-      const delay = this.timings.botMinMs + this.rng() * (this.timings.botMaxMs - this.timings.botMinMs);
+      // A game may ask for a longer think (`pending.botMs`) where a move deserves to be followed;
+      // it is scaled like the default delay, so fast test timings stay fast.
+      const delay = pending.botMs != null
+        ? pending.botMs * (this.timings.botMaxMs / DEFAULT_TIMINGS.botMaxMs) * (0.85 + this.rng() * 0.3)
+        : this.timings.botMinMs + this.rng() * (this.timings.botMaxMs - this.timings.botMinMs);
       room.timers.bot = setTimeout(() => {
         if (!stillCurrent()) return;
         this._safely(room, () => {

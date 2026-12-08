@@ -99,7 +99,9 @@ flowchart LR
 
 - Contrat `GamePlugin` validé par `validatePlugin` (`packages/core-server/src/plugin.js`).
 - `key` change à chaque décision → réarme le chrono.
-- Robots : `bot(view, playerId, rng)` sur leur propre vue, délai 700–1400 ms.
+- Robots : `bot(view, playerId, rng)` sur leur propre vue. Délai de 700 à 1400 ms, ou `pending.botMs` si le jeu le donne (CriminelIO : réflexion par étape, pour que la table suive).
+- Pause qui attend des joueurs : `{ key, autoMs, waitFor }`. La pause ne dure que tant qu'un joueur de `waitFor` est présent. Une action du jeu (ex. « Continuer » dans CriminelIO) la lève avant `autoMs`, et `key` reste le même pendant qu'elle dure.
+- Dernière pause avant les résultats : `isFinished` peut rester faux tant qu'une pause de fin est en cours (CriminelIO : le dossier s'ouvre avant l'écran de résultats).
 - `view(game, viewerId)` ne révèle jamais d'information cachée.
 
 ### External Services

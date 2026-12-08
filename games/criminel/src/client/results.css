@@ -1,0 +1,14 @@
+/* CriminelIO results: the opened file above the usual ranking. */
+.cr-res { --cyan: #7cf3ff; --red: #ff5f57; --amber: #ffc25c; }
+.cr-res__file {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; box-sizing: border-box; margin: var(--space-2) auto var(--space-4); padding: 14px 16px; width: min(calc(100% - 2 * var(--space-4)), 420px);
+  border-radius: 20px; color: #e8f1ff;
+  background: radial-gradient(70% 80% at 50% 45%, rgba(124, 243, 255, 0.16), transparent 70%), linear-gradient(180deg, #0f1f3a, #070e1d);
+  box-shadow: inset 0 0 0 1px rgba(255, 194, 92, 0.45), 0 14px 36px -16px rgba(0, 0, 0, 0.7);
+}
+.cr-res__label { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); }
+.cr-res__cards { display: flex; gap: 8px; perspective: 700px; }
+.cr-res__cards > span { display: block; }
+.cr-res__theory { margin: 0; font-size: var(--text-sm); color: rgba(232, 241, 255, 0.78); text-align: center; }
+.cr-res__badge { display: grid; flex: none; }
+.cr-res .rank__name svg { margin-left: 4px; vertical-align: -2px; opacity: 0.7; }

@@ -11,8 +11,9 @@ import mind from '@bgio/mind/client';
 import blackjack from '@bgio/blackjack/client';
 import uinio from '@bgio/uinio/client';
 import dekou from '@bgio/dekou/client';
+import criminel from '@bgio/criminel/client';
 
-export const GAMES = [scrabble, tarot, naval, p4, poker, planchettes, dutch, cactus, mind, blackjack, uinio, dekou];
+export const GAMES = [scrabble, tarot, naval, p4, poker, planchettes, dutch, cactus, mind, blackjack, uinio, dekou, criminel];
 
 /** Announced on the home page, not playable yet. */
 export const UPCOMING = [];
