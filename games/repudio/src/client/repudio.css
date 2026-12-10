@@ -59,7 +59,7 @@
 .rp-seat.is-away .rp-seat__name::after { content: '·zZ'; color: var(--ink-3); font-weight: 400; }
 .rp-seat .rp-timer { width: 100%; margin-top: 2px; }
 .rp-bubble {
-  position: absolute; top: calc(100% - 6px); left: 50%; transform: translateX(-50%);
+  position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%);
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; width: max-content;
   background: var(--ivory); color: #2a1a0c; font-weight: 700; font-size: 13px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   animation: rp-pop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
