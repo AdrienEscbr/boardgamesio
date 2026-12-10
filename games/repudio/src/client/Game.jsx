@@ -445,7 +445,7 @@ function Verdict({ result, shown, nameOf, verb, finished, winnerId, ready, waiti
   const bidder = nameOf(bid.playerId) === 'Vous' ? 'vous' : nameOf(bid.playerId);
   const what = `${bidWords(bid)}${result.wild && bid.face !== 1 ? ' (étoiles comprises)' : ''}`;
   const head = kind === 'dudo'
-    ? `${caller} ${verb(callerId, 'doutez', 'doute')} des ${what} de ${bidder}.`
+    ? `${caller} ${verb(callerId, 'doutez', 'doute')} ${bidder === 'vous' ? `de vos ${what}` : `des ${what} de ${bidder}`}.`
     : `${caller} ${verb(callerId, 'annoncez', 'annonce')} « pile juste » sur ${what}.`;
   let line = '';
   if (shown) {

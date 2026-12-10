@@ -66,7 +66,8 @@
 }
 .rp-bubble.is-top { background: var(--brass-hi); outline: 2px solid var(--brass); }
 .rp-bubble--shout { top: auto; bottom: calc(100% + 4px); background: var(--doubt); color: var(--brass-hi); font-family: var(--deco); font-weight: 700; font-size: 14px; letter-spacing: 0.5px; }
-.rp-mark { position: absolute; right: -10px; top: -12px; padding: 1px 6px; background: var(--doubt); color: #fff; font-weight: 700; font-size: 12px; animation: rp-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
+/* Bottom corner: the top belongs to the shout, and no bid bubble hangs below during a reveal. */
+.rp-mark { position: absolute; right: -10px; bottom: -12px; padding: 1px 6px; background: var(--doubt); color: #fff; font-weight: 700; font-size: 12px; animation: rp-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .rp-mark.is-gain { background: #2f7d55; }
 @keyframes rp-pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } }
 .rp-mark { animation-name: rp-pop-plain; }
