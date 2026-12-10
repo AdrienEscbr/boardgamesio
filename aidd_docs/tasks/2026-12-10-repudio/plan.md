@@ -22,7 +22,7 @@ Mécaniques de la famille du Perudo (dés menteurs), avec un nom et une identit�
 | ----- | ------------- |
 | Manche | Chacun lance ses dés sous son gobelet ; on surenchérit à tour de rôle (sens horaire) ou on dit « Dudo ! » |
 | Enchère | Plus de dés (n'importe quelle face), ou autant de dés avec une face plus haute. Au plus le nombre total de dés en jeu |
-| Pacos (les 1) | Jokers : comptent pour toute face annoncée. Interdits en ouverture. Vers les pacos : au moins la moitié (arrondie au-dessus) ; depuis les pacos : le double plus un |
+| Pacos (les 1, appelés « étoiles ») | Jokers : comptent pour toute face annoncée. Interdits en ouverture. Vers les pacos : au moins la moitié (arrondie au-dessus) ; depuis les pacos : le double plus un |
 | Dudo | Les gobelets se lèvent ; si le compte est inférieur à l'enchère, l'enchérisseur perd un dé, sinon celui qui doute |
 | Calza | Seulement à son tour, contre l'enchère en place. Juste : on regagne un dé (jamais plus de 5) ; fausse : on en perd un |
 | Qui ouvre | Au hasard la première manche ; ensuite celui qui a perdu un dé (ou réussi sa calza) ; s'il est éliminé, son voisin de gauche |
@@ -41,10 +41,10 @@ Le tripot de 1925, **table en 3D** et **commandes en 2D** (maquettes comparées 
 | Sujet | Choix |
 | ----- | ----- |
 | Caméra | Assis à sa place, un peu au-dessus : ses dés au premier plan, les autres autour d'une table ovale en feutre vert, lampe suspendue |
-| Dés | Animations scriptées (pas de physique) : les gobelets se lèvent, s'agitent, claquent ; le mien se couche à ma droite pour que je voie mes dés |
+| Dés | Animations scriptées (pas de physique) : les gobelets se lèvent, s'agitent, claquent. Mes dés restent sous mon gobelet : je touche le gobelet (ou « Voir mes dés ») pour le coucher à ma droite et voir mes dés en ligne, puis le refermer. Le gobelet respire jusqu'au premier coup d'œil. La face 1 porte une étoile de laiton, pas un point |
 | Révélation | Les gobelets se lèvent ; les dés qui comptent s'allument un par un avec un compteur ; puis le verdict ; le dé perdu s'envole |
-| Commandes | Panneau en bois sombre et laiton, toujours en bas de l'écran (sur grand écran : trois colonnes, résumé / nombre et faces / boutons) : nombre −/+, 6 faces avec le minimum permis sous chacune, Miser / Je doute / Pile juste |
-| Vocabulaire | « Je doute » (Dudo), « Pile juste » (Calza), les as (pacos) |
+| Commandes | Panneau en bois sombre et laiton, toujours en bas de l'écran, de hauteur fixe à chaque étape (252 px sur téléphone, 136 px sur grand écran) : mise à battre, nombre −/+, 6 faces avec le minimum permis sous chacune, Miser / Je doute / Pile juste. Peu de texte : « réfléchit… » sous l'étiquette du joueur dont c'est le tour, les 5 dernières mises en bas à gauche de la table |
+| Vocabulaire | « Je doute » (Dudo), « Pile juste » (Calza), les étoiles (pacos) |
 | Typographie | Cinzel (capitales romaines gravées) pour le titre, les nombres et les boutons ; la police de la plateforme pour le texte. Limelight et Josefin Sans écartées le 2026-12-10 : peu lisibles |
 | Technique | react-three-fiber (déjà dans le site) ; étiquettes des joueurs en DOM, projetées sur les gobelets à chaque image |
 

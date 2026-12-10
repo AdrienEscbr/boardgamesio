@@ -18,10 +18,23 @@ import { FACE_NAMES, bidWords, plural } from './i18n.js';
 import './fonts.js';
 import './repudio.css';
 
+// The joker face: an eight-branch Art Deco star (as on the 3D dice).
+const STAR = Array.from({ length: 16 }, (_, k) => {
+  const r = k % 2 ? 2.6 : k % 4 ? 6 : 8;
+  const a = (k / 16) * Math.PI * 2 - Math.PI / 2;
+  return `${k ? 'L' : 'M'}${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
+}).join(' ') + 'Z';
 const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 
 /** A flat die, for the panel and the labels. */
 export function Pips({ face, className = '' }) {
+  if (face === 1) {
+    return (
+      <span className={`rp-pips is-star ${className}`} aria-hidden>
+        <svg viewBox="-10 -10 20 20"><path d={STAR} /><circle r="1.6" /></svg>
+      </span>
+    );
+  }
   return (
     <span className={`rp-pips ${face === 1 ? 'is-ace' : ''} ${className}`} aria-hidden>
       {Array.from({ length: 9 }, (_, i) => <i key={i} className={PIPS[face]?.includes(i) ? 'on' : ''} />)}
@@ -93,6 +106,20 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     return () => ids.forEach(clearTimeout);
   }, [rollKey]);
 
+  // My cup: down after every roll; I lift it (click, tap, or the button) to look at my dice.
+  const [peek, setPeek] = useState(false);
+  const [peeked, setPeeked] = useState(false);
+  useEffect(() => { if (rollKey != null) setPeek(false); }, [rollKey]);
+  const canPeek = !!meP && !meP.out && mySeat >= 0 && v.phase === 'bid' && !rolling && !readOnly;
+  const togglePeek = () => {
+    setPeek((p) => {
+      sound(p ? 'place' : 'whiff');
+      return !p;
+    });
+    setPeeked(true);
+    haptic('light');
+  };
+
   const revealKey = result ? `${result.round}-${result.kind}` : null;
   const firstReveal = useRef(revealKey);
   useEffect(() => {
@@ -161,7 +188,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     const floor = floorFor(f);
     if (floor == null) return;
     sound('pick');
-    // To or from the aces the scale changes: jump to the lowest legal count.
+    // To or from the stars the scale changes: jump to the lowest legal count.
     const across = (f === 1) !== (face === 1);
     setFace(f);
     setCount((c) => (across ? floor : Math.max(floor, c)));
@@ -171,7 +198,6 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     if (next !== count) { sound('tick'); setCount(next); }
   };
   const err = bidError(v.bid, { count, face }, rules);
-  const mineOfFace = myDice ? countFace([myDice], face, { wild }) : 0;
 
   // ---- talking to the server ------------------------------------------------------------
   const send = async (action) => {
@@ -218,7 +244,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
       <div className={`rp-seat${isTurn ? ' is-turn' : ''}${p.out ? ' is-out' : ''}${!p.connected ? ' is-away' : ''}`}>
         <div className="rp-seat__card">
           <div className="rp-seat__name">{p.isBot && <Icon name="bot" size={12} />}{p.nickname}</div>
-          <div className="rp-seat__meta">{p.out ? 'éliminé' : plural(p.diceCount, 'dé')}{v.phase === 'reveal' && p.ready && !p.isBot && !p.out ? ' · prêt' : ''}</div>
+          <div className="rp-seat__meta">{p.out ? 'éliminé' : isTurn ? 'réfléchit…' : plural(p.diceCount, 'dé')}{v.phase === 'reveal' && p.ready && !p.isBot && !p.out ? ' · prêt' : ''}</div>
           {isTurn && <TurnBar key={clock?.key ?? 'x'} turn={clock} />}
         </div>
         {b && <div className={`rp-bubble${top ? ' is-top' : ''}`}>{b.count} × <Pips face={b.face} /></div>}
@@ -228,13 +254,20 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     );
   }
 
+  if (meP && mySeat >= 0 && v.phase === 'bid' && !rolling && !readOnly) {
+    const hint = !peek && !peeked ? 'Touchez votre gobelet pour voir vos dés' : null;
+    if (myTurn || hint) {
+      labels[me] = (
+        <div className="rp-me">
+          {myTurn && <span className="rp-me__turn">{v.bid ? 'À vous' : 'À vous d’ouvrir'}</span>}
+          {hint && <span className="rp-me__hint">{hint}</span>}
+        </div>
+      );
+    }
+  }
+
   // ---- what the panel says ----------------------------------------------------------------
   const verb = (id, you, other) => (isYou(id) ? you : other);
-  let status;
-  if (readOnly) status = 'Partie terminée.';
-  else if (hostPaused) status = 'Partie en pause.';
-  else if (rolling) status = 'Les gobelets s’agitent…';
-  else if (v.phase === 'bid') status = myTurn ? (v.bid ? 'À vous : surenchérissez, ou doutez.' : 'À vous d’ouvrir les mises.') : `${nameOf(v.turn)} réfléchit…`;
   const top = v.bid;
 
   return (
@@ -265,12 +298,25 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
             result={result}
             focus={v.phase === 'bid' && !rolling ? { face, wild } : null}
             round={v.round}
+            peek={peek}
+            onPeek={canPeek ? togglePeek : null}
+            invite={!peeked}
           />
           <div className="rp-labels">
             {Object.entries(labels).map(([id, node]) => <div key={id} className="rp-anchor" data-seat={id}>{node}</div>)}
           </div>
+          {v.bids.length > 0 && v.phase === 'bid' && (
+            <ol className="rp-history" aria-label="Mises de la manche">
+              {v.bids.slice(-5).map((b, i, a) => <li key={v.bids.length - a.length + i}>{nameOf(b.playerId)} <strong>{b.count}×</strong><Pips face={b.face} /></li>)}
+            </ol>
+          )}
+          {canPeek && (
+            <button type="button" className="rp-peek" onClick={togglePeek} aria-pressed={peek}>
+              <Icon name="eye" size={18} /> {peek ? 'Cacher mes dés' : 'Voir mes dés'}
+            </button>
+          )}
           {v.palifico && v.phase === 'bid' && (
-            <div className="rp-banner" role="status"><strong>Palifico</strong> · les as ne sont pas jokers, la face ne change plus</div>
+            <div className="rp-banner" role="status"><strong>Palifico</strong> · les étoiles ne sont pas jokers, la face ne change plus</div>
           )}
           <AnimatePresence>
             {result && (
@@ -300,68 +346,58 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
               onNext={local?.onFinished ?? onExitBoard}
               busy={busy}
             />
-          ) : (
-            <>
-              <div className="rp-panel__head">
-                <div className="rp-panel__status" aria-live="polite">{status}</div>
-                {top && (
-                  <div className="rp-tobeat">À battre <strong>{top.count} × <Pips face={top.face} /></strong> <span>{nameOf(top.playerId)}</span></div>
+          ) : meP && !meP.out ? (
+            <div className="rp-ctl">
+              <div className="rp-ctl__beat" aria-live="polite">
+                {top ? (
+                  <>
+                    <span className="rp-ctl__label">À battre</span>
+                    <strong>{top.count} × <Pips face={top.face} /></strong>
+                    <span className="rp-ctl__who">{nameOf(top.playerId)}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="rp-ctl__label">Ouverture</span>
+                    <span className="rp-ctl__who">{v.palifico ? 'Palifico : toute face' : 'Pas sur les étoiles'}</span>
+                  </>
                 )}
               </div>
-              {meP && !meP.out ? (
-                <>
-                  <div className="rp-pick">
-                    <div className="rp-stepper">
-                      <button type="button" className="rp-step" aria-label="Un dé de moins" onClick={() => step(-1)} disabled={rolling || count <= (floorFor(face) ?? 1)}>−</button>
-                      <output className="rp-stepper__n" aria-live="polite">{count}</output>
-                      <button type="button" className="rp-step" aria-label="Un dé de plus" onClick={() => step(1)} disabled={rolling || count >= total}>+</button>
-                    </div>
-                    <div className="rp-faces" role="radiogroup" aria-label="Face">
-                      {FACES.map((f) => {
-                        const floor = floorFor(f);
-                        const off = floor == null || (v.palifico && v.bid && f !== v.bid.face);
-                        return (
-                          <button
-                            key={f}
-                            type="button"
-                            role="radio"
-                            aria-checked={f === face}
-                            aria-label={`${FACE_NAMES[f]}${off ? ', impossible' : `, au moins ${floor}`}`}
-                            className={`rp-face${f === face ? ' is-on' : ''}`}
-                            disabled={off || rolling}
-                            onClick={() => pickFace(f)}
-                          >
-                            <Pips face={f} />
-                            <small>{off ? '—' : `${floor}+`}</small>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  <div className="rp-hint">
-                    {err && myTurn ? <span className="is-bad">{errorMessage(err)}</span> : (
-                      <span>Sous votre gobelet : <strong>{mineOfFace}</strong> {mineOfFace > 1 ? 'dés comptent' : 'dé compte'} pour les {FACE_NAMES[face]}{wild && face !== 1 ? ' (as compris)' : ''}.</span>
-                    )}
-                  </div>
-                  <div className="rp-actions">
-                    <button type="button" className="rp-btn rp-btn--bid" disabled={!myTurn || !!err || busy} onClick={doBid}>
-                      Miser {count} × <Pips face={face} />
+              <div className="rp-stepper rp-ctl__count">
+                <button type="button" className="rp-step" aria-label="Un dé de moins" onClick={() => step(-1)} disabled={rolling || count <= (floorFor(face) ?? 1)}>−</button>
+                <output className="rp-stepper__n" aria-live="polite">{count}</output>
+                <button type="button" className="rp-step" aria-label="Un dé de plus" onClick={() => step(1)} disabled={rolling || count >= total}>+</button>
+              </div>
+              <div className="rp-faces rp-ctl__faces" role="radiogroup" aria-label="Face">
+                {FACES.map((f) => {
+                  const floor = floorFor(f);
+                  const off = floor == null || (v.palifico && v.bid && f !== v.bid.face);
+                  return (
+                    <button
+                      key={f}
+                      type="button"
+                      role="radio"
+                      aria-checked={f === face}
+                      aria-label={`${FACE_NAMES[f]}${off ? ', impossible' : `, au moins ${floor}`}`}
+                      className={`rp-face${f === face ? ' is-on' : ''}`}
+                      disabled={off || rolling}
+                      onClick={() => pickFace(f)}
+                    >
+                      <Pips face={f} />
+                      <small>{off ? '—' : `${floor}+`}</small>
                     </button>
-                    <div className="rp-actions__row">
-                      <button type="button" className="rp-btn rp-btn--doubt" disabled={!myTurn || !v.bid || busy} onClick={doDudo}>Je doute</button>
-                      {v.calza && <button type="button" className="rp-btn rp-btn--exact" disabled={!myTurn || !v.bid || busy} onClick={doCalza}>Pile juste</button>}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <p className="rp-panel__spectator">{meP?.out ? 'Vous n’avez plus de dés : vous regardez la fin de la partie.' : 'Vous regardez la partie.'}</p>
-              )}
-              {v.bids.length > 0 && (
-                <ol className="rp-history" aria-label="Mises de la manche">
-                  {v.bids.slice(-6).map((b, i) => <li key={i}>{nameOf(b.playerId)} {b.count}×<Pips face={b.face} /></li>)}
-                </ol>
-              )}
-            </>
+                  );
+                })}
+              </div>
+              <button type="button" className="rp-btn rp-btn--bid rp-ctl__bid" disabled={!myTurn || !!err || busy} onClick={doBid}>
+                Miser {count} × <Pips face={face} />
+              </button>
+              <div className="rp-ctl__calls">
+                <button type="button" className="rp-btn rp-btn--doubt" disabled={!myTurn || !v.bid || busy} onClick={doDudo}>Je doute</button>
+                {v.calza && <button type="button" className="rp-btn rp-btn--exact" disabled={!myTurn || !v.bid || busy} onClick={doCalza}>Pile juste</button>}
+              </div>
+            </div>
+          ) : (
+            <p className="rp-panel__spectator">{meP?.out ? 'Vous n’avez plus de dés : vous regardez la fin de la partie.' : 'Vous regardez la partie.'}</p>
           )}
         </section>
       </div>
@@ -407,7 +443,7 @@ function Verdict({ result, shown, nameOf, verb, finished, winnerId, ready, waiti
   const caller = nameOf(callerId);
   // Inside a sentence, "vous" takes no capital.
   const bidder = nameOf(bid.playerId) === 'Vous' ? 'vous' : nameOf(bid.playerId);
-  const what = `${bidWords(bid)}${result.wild && bid.face !== 1 ? ' (as compris)' : ''}`;
+  const what = `${bidWords(bid)}${result.wild && bid.face !== 1 ? ' (étoiles comprises)' : ''}`;
   const head = kind === 'dudo'
     ? `${caller} ${verb(callerId, 'doutez', 'doute')} des ${what} de ${bidder}.`
     : `${caller} ${verb(callerId, 'annoncez', 'annonce')} « pile juste » sur ${what}.`;

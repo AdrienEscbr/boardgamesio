@@ -60,15 +60,37 @@ function faceTexture(face) {
     grad.addColorStop(1, '#e6d9bb');
     g.fillStyle = grad;
     g.fillRect(0, 0, s, s);
+    if (face === 1) {
+      // The joker: an Art Deco star in brass, a red heart.
+      const c = s / 2;
+      g.save();
+      g.translate(c, c);
+      g.beginPath();
+      for (let k = 0; k < 16; k++) {
+        const r = k % 2 ? s * 0.13 : k % 4 ? s * 0.3 : s * 0.4;
+        const a = (k / 16) * Math.PI * 2 - Math.PI / 2;
+        g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      g.closePath();
+      const sg = g.createLinearGradient(-s * 0.4, -s * 0.4, s * 0.4, s * 0.4);
+      sg.addColorStop(0, '#f2d58a');
+      sg.addColorStop(0.5, '#c9a24f');
+      sg.addColorStop(1, '#8a6a2a');
+      g.fillStyle = sg;
+      g.fill();
+      g.lineWidth = s * 0.012;
+      g.strokeStyle = '#6e5220';
+      g.stroke();
+      g.beginPath(); g.arc(0, 0, s * 0.075, 0, Math.PI * 2);
+      g.fillStyle = '#8c1c24';
+      g.fill();
+      g.restore();
+      return;
+    }
     for (const i of PIPS[face]) {
       const x = s * (0.24 + 0.26 * (i % 3));
       const y = s * (0.24 + 0.26 * Math.floor(i / 3));
-      const r = face === 1 ? s * 0.13 : s * 0.085;
-      if (face === 1) {
-        g.strokeStyle = COLORS.brass;
-        g.lineWidth = s * 0.035;
-        g.beginPath(); g.arc(x, y, r + s * 0.06, 0, Math.PI * 2); g.stroke();
-      }
+      const r = s * 0.085;
       const pg = g.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
       pg.addColorStop(0, '#b2303a');
       pg.addColorStop(1, '#5e0f16');
@@ -165,7 +187,7 @@ function topQuat(face, yaw) {
  * One die resting at `at` (seat frame), showing `face`. `lit` (ms timestamp) raises it and
  * lights the felt under it; `leave` (ms) sends it away; `arrive` (ms) brings it in.
  */
-function Die({ kit, face, at, yaw, lit, glow, leave, arrive }) {
+function Die({ kit, face, at, yaw, lit, glow, leave, arrive, onClick }) {
   const ref = useRef();
   const glowRef = useRef();
   const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: kit.glowMap, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), [kit]);
@@ -192,7 +214,13 @@ function Die({ kit, face, at, yaw, lit, glow, leave, arrive }) {
       scale = Math.max(0.001, 1 - t);
       spin = t * 5;
     }
-    d.position.set(at[0], THREE.MathUtils.lerp(d.position.y || y, y, damp(dt, 14)), at[1]);
+    // Dice slide on the felt (spread out when my cup is lifted, gathered under it otherwise).
+    d.position.set(
+      THREE.MathUtils.lerp(d.position.x, at[0], damp(dt, 9)),
+      THREE.MathUtils.lerp(d.position.y || y, y, damp(dt, 14)),
+      THREE.MathUtils.lerp(d.position.z, at[1], damp(dt, 9)),
+    );
+    glowRef.current.position.set(d.position.x, 0.004, d.position.z);
     d.scale.setScalar(scale);
     if (spin) d.quaternion.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(Y, spin));
     else d.quaternion.copy(q);
@@ -202,7 +230,7 @@ function Die({ kit, face, at, yaw, lit, glow, leave, arrive }) {
   });
   return (
     <>
-      <mesh ref={ref} geometry={kit.dieGeo} material={kit.dieMats} castShadow position={[at[0], DIE / 2, at[1]]} />
+      <mesh ref={ref} geometry={kit.dieGeo} material={kit.dieMats} castShadow position={[at[0], DIE / 2, at[1]]} onClick={onClick} />
       <mesh ref={glowRef} geometry={kit.glowGeo} material={mat} rotation={[-Math.PI / 2, 0, 0]} position={[at[0], 0.004, at[1]]} />
     </>
   );
@@ -220,8 +248,10 @@ const quatOf = (r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...r))
 const POSE_Q = Object.fromEntries(Object.entries(POSE).map(([k, v]) => [k, quatOf(v.r)]));
 
 /** A cup gliding to its pose; shaken while the dice are rolled. */
-function Cup({ kit, pose, rollStart, seed }) {
+function Cup({ kit, pose, rollStart, seed, onToggle, invite }) {
   const ref = useRef();
+  const hover = useRef(false);
+  const glowMat = useMemo(() => new THREE.MeshStandardMaterial({ color: COLORS.leather, roughness: 0.6, metalness: 0.05, side: THREE.DoubleSide, emissive: '#7a4a12', emissiveIntensity: 0 }), []);
   useEffect(() => {
     // First frame: straight to the pose.
     ref.current.position.set(...POSE[pose].p);
@@ -250,13 +280,24 @@ function Cup({ kit, pose, rollStart, seed }) {
       target.set(0, 0, 0);
       tq.copy(POSE_Q.down);
       k = 40;
+    } else if (onToggle) {
+      // Mine may be lifted: it rises a little under the pointer, and breathes until I first look.
+      if (hover.current) target.y += 0.1;
+      else if (invite && pose === 'down') target.y += Math.max(0, Math.sin(now / 260)) * 0.05;
     }
+    if (onToggle) glowMat.emissiveIntensity = THREE.MathUtils.lerp(glowMat.emissiveIntensity, hover.current ? 0.55 : 0, damp(dt, 12));
     g.position.lerp(target, damp(dt, k));
     g.quaternion.slerp(tq, damp(dt, k * 0.8));
   });
   return (
-    <group ref={ref} scale={CUP}>
-      <mesh geometry={kit.cupGeo} material={kit.cupMat} castShadow receiveShadow />
+    <group
+      ref={ref}
+      scale={CUP}
+      onClick={onToggle ? (e) => { e.stopPropagation(); onToggle(); } : undefined}
+      onPointerOver={onToggle ? (e) => { e.stopPropagation(); hover.current = true; document.body.style.cursor = 'pointer'; } : undefined}
+      onPointerOut={onToggle ? () => { hover.current = false; document.body.style.cursor = ''; } : undefined}
+    >
+      <mesh geometry={kit.cupGeo} material={onToggle ? glowMat : kit.cupMat} castShadow receiveShadow />
       <mesh geometry={kit.bandGeo[0]} material={kit.brass} position={[0, 0.07, 0]} rotation={[Math.PI / 2, 0, 0]} />
       <mesh geometry={kit.bandGeo[1]} material={kit.brass} position={[0, 0.8, 0]} rotation={[Math.PI / 2, 0, 0]} />
     </group>
@@ -264,19 +305,23 @@ function Cup({ kit, pose, rollStart, seed }) {
 }
 
 /** A seat: its cup, its dice when they may be seen, and its label. */
-function Seat({ kit, k, n, id, isMe, mode, rollStart, dice, out, plan, verdictAt, result, focus, round }) {
+function Seat({ kit, k, n, id, isMe, mode, rollStart, dice, out, plan, verdictAt, result, focus, round, peek, onPeek, invite }) {
   const { position, rotation } = seatPose(k, n);
   const rolling = mode === 'rolling';
+  const open = mode === 'reveal' || (isMe && peek && !rolling);
   let pose = 'down';
   if (mode === 'reveal') pose = isMe ? 'mine' : 'up';
-  else if (isMe && !rolling) pose = 'mine';
+  else if (open) pose = 'mine';
+  // My dice stay on the table under my cup between peeks; nobody else's are known before the reveal.
   const shown = mode === 'reveal' ? dice : isMe && !rolling ? dice : null;
-  const slots = isMe ? (shown ?? []).map((_, i, a) => [(i - (a.length - 1) / 2) * 0.4, -0.05 + Math.abs(i - (a.length - 1) / 2) * 0.05]) : CLUSTER;
+  const row = (_, i, a) => [(i - (a.length - 1) / 2) * 0.4, -0.05 + Math.abs(i - (a.length - 1) / 2) * 0.05];
+  const slots = isMe && open ? (shown ?? []).map(row) : CLUSTER;
+  const toggle = isMe && mode === 'bid' && onPeek ? onPeek : null;
   const lostIndex = mode === 'reveal' && result?.loserId === id ? (shown?.length ?? 0) - 1 : -1;
   const gain = mode === 'reveal' && result?.winnerId === id && (shown?.length ?? 5) < 5;
   return (
     <group position={position} rotation={[0, rotation, 0]}>
-      {!out && <Cup kit={kit} pose={pose} rollStart={mode === 'rolling' ? rollStart : null} seed={k + 1} />}
+      {!out && <Cup kit={kit} pose={pose} rollStart={mode === 'rolling' ? rollStart : null} seed={k + 1} onToggle={toggle} invite={invite} />}
       {shown?.map((face, i) => {
         const at = slots[i] ?? [0, 0];
         const l = plan.find((x) => x.id === id && x.index === i);
@@ -288,8 +333,9 @@ function Seat({ kit, k, n, id, isMe, mode, rollStart, dice, out, plan, verdictAt
             at={at}
             yaw={(hash(`${id}-${round}-${i}`) - 0.5) * 0.8}
             lit={l ? l.at : null}
-            glow={mode === 'bid' && isMe && focus && counts(face, focus.face, focus.wild)}
+            glow={mode === 'bid' && isMe && open && focus && counts(face, focus.face, focus.wild)}
             leave={i === lostIndex ? verdictAt : null}
+            onClick={toggle && open ? (e) => { e.stopPropagation(); toggle(); } : undefined}
           />
         );
       })}
@@ -416,7 +462,7 @@ function Framing() {
  * Seat labels are plain DOM (`.rp-anchor[data-seat]`, in the same box as the canvas): the
  * scene moves them over their cups every frame.
  */
-export default function Scene({ order, players, myDice, mode, rollStart, revealStart, result, focus, round }) {
+export default function Scene({ order, players, myDice, mode, rollStart, revealStart, result, focus, round, peek, onPeek, invite }) {
   return (
     <Canvas
       className="rp-canvas"
@@ -432,13 +478,13 @@ export default function Scene({ order, players, myDice, mode, rollStart, revealS
       <Framing />
       <Lamp />
       <Table />
-      <Kit order={order} players={players} myDice={myDice} mode={mode} rollStart={rollStart} revealStart={revealStart} result={result} focus={focus} round={round} />
-      <Projector order={order} players={players} mode={mode} />
+      <Kit order={order} players={players} myDice={myDice} mode={mode} rollStart={rollStart} revealStart={revealStart} result={result} focus={focus} round={round} peek={peek} onPeek={onPeek} invite={invite} />
+      <Projector order={order} players={players} mode={mode} peek={peek} />
     </Canvas>
   );
 }
 
-function Kit({ order, players, myDice, mode, rollStart, revealStart, result, focus, round }) {
+function Kit({ order, players, myDice, mode, rollStart, revealStart, result, focus, round, peek, onPeek, invite }) {
   const kit = useKit();
   const plan = useMemo(() => {
     if (mode !== 'reveal' || !result) return { lit: [], verdictAt: 0 };
@@ -462,12 +508,15 @@ function Kit({ order, players, myDice, mode, rollStart, revealStart, result, foc
       result={result}
       focus={focus}
       round={round}
+      peek={peek}
+      onPeek={onPeek}
+      invite={invite}
     />
   ));
 }
 
 /** Moves each seat label (`.rp-anchor[data-seat=id]`) over its cup. */
-function Projector({ order, players, mode }) {
+function Projector({ order, players, mode, peek }) {
   const { camera, size, gl } = useThree();
   const v = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
@@ -478,11 +527,19 @@ function Projector({ order, players, mode }) {
       if (k < 0) { el.style.opacity = '0'; continue; }
       const { position: [x, , z], rotation } = seatPose(k, order.length);
       const out = players[el.dataset.seat]?.out;
-      const y = out ? 0.3 : mode === 'reveal' ? 2.2 : 1.15;
-      v.set(x + 0.15 * Math.sin(rotation), y, z + 0.15 * Math.cos(rotation)).project(camera);
+      if (k === 0) {
+        // Mine: over my dice, or over my cup lying on my right.
+        v.set(0, peek ? 0.55 : 1.25, z).project(camera);
+      } else {
+        const y = out ? 0.3 : mode === 'reveal' ? 2.2 : 1.15;
+        v.set(x + 0.15 * Math.sin(rotation), y, z + 0.15 * Math.cos(rotation)).project(camera);
+      }
       // Never above the top of the table's box: a far label slides down onto its cup instead.
+      // and never past the sides (room kept for the marks that stick out of a label).
       const top = Math.max(((1 - v.y) / 2) * size.height, el.offsetHeight + 6);
-      el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${top}px) translate(-50%, -100%)`;
+      const half = el.offsetWidth / 2 + 14;
+      const left = Math.min(Math.max(((v.x + 1) / 2) * size.width, half), size.width - half);
+      el.style.transform = `translate(${left}px, ${top}px) translate(-50%, -100%)`;
       el.style.opacity = v.z < 1 ? '1' : '0';
     }
   });

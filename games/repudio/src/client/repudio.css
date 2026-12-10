@@ -17,6 +17,7 @@
   --pip: #8c1c24;
   --doubt: #9c1f29;
   --deco: 'Cinzel', Georgia, serif;
+  --panel-h: 252px;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -79,7 +80,10 @@
 }
 .rp-pips i { display: block; border-radius: 50%; margin: 12%; }
 .rp-pips i.on { background: var(--pip); }
-.rp-pips.is-ace i.on { box-shadow: 0 0 0 1.5px var(--brass); background: var(--pip); margin: 4%; }
+.rp-pips.is-star { display: inline-block; padding: 6%; }
+.rp-pips.is-star svg { display: block; width: 100%; height: 100%; }
+.rp-pips.is-star path { fill: #c9a24f; stroke: #6e5220; stroke-width: 0.5; }
+.rp-pips.is-star circle { fill: var(--pip); }
 
 /* ---- overlays on the table -------------------------------------------------------------- */
 .rp-banner {
@@ -100,7 +104,8 @@
   position: relative; display: flex; flex-direction: column; gap: 10px;
   padding: 12px 14px calc(14px + var(--safe-bottom));
   background: linear-gradient(var(--wood-2), var(--wood)); border-top: 2px solid var(--brass);
-  max-height: 62dvh; overflow-y: auto;
+  /* The same height at every step of the game: nothing jumps. */
+  height: calc(var(--panel-h) + var(--safe-bottom)); flex: none; overflow: hidden; box-sizing: border-box;
 }
 .rp-panel::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; pointer-events: none;
@@ -110,15 +115,8 @@
 }
 .rp-panel > .rp-timer { position: absolute; left: 0; right: 0; top: -2px; height: 3px; }
 .rp-panel.is-mine { box-shadow: 0 -10px 30px -12px rgba(214, 176, 92, 0.55); }
-.rp-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
-.rp-panel__status { font-size: 15px; font-weight: 600; color: var(--ink); }
-.rp-panel.is-mine .rp-panel__status { color: var(--brass-hi); }
-.rp-tobeat { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-2); }
-.rp-tobeat strong { display: inline-flex; align-items: center; gap: 4px; font-size: 17px; color: var(--brass-hi); letter-spacing: 0; }
-.rp-tobeat span { text-transform: none; letter-spacing: 0; }
 .rp-panel__spectator { color: var(--ink-2); margin: 0; }
 
-.rp-pick { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
 .rp-stepper { display: flex; align-items: center; gap: 4px; }
 .rp-step {
   width: 44px; height: 52px; border: 1px solid var(--brass); background: transparent; color: var(--brass);
@@ -129,7 +127,7 @@
 @media (hover: hover) and (pointer: fine) { .rp-step:hover:not(:disabled) { background: rgba(214, 176, 92, 0.15); } }
 .rp-stepper__n { min-width: 48px; text-align: center; font-family: var(--deco); font-weight: 700; font-size: 34px; color: var(--brass-hi); font-variant-numeric: tabular-nums; }
 .rp-faces { flex: 1; min-width: 240px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
-.rp-face {
+.rp-face { height: 100%; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px;
   border: 1px solid rgba(214, 176, 92, 0.35); background: rgba(0, 0, 0, 0.25); border-radius: 8px; color: var(--ink-2);
   cursor: pointer; transition: transform 0.12s, border-color 0.15s, background 0.15s;
@@ -139,12 +137,6 @@
 .rp-face.is-on { border-color: var(--brass-hi); background: rgba(214, 176, 92, 0.28); color: var(--brass-hi); transform: translateY(-2px); box-shadow: 0 0 0 1px var(--brass); }
 .rp-face:disabled { opacity: 0.28; cursor: default; }
 @media (hover: hover) and (pointer: fine) { .rp-face:hover:not(:disabled):not(.is-on) { border-color: var(--brass); } }
-.rp-hint { font-size: 13px; color: var(--ink-2); min-height: 1.3em; }
-.rp-hint strong { color: var(--brass-hi); }
-.rp-hint .is-bad { color: #f29a8f; }
-
-.rp-actions { display: flex; flex-direction: column; gap: 8px; }
-.rp-actions__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
 .rp-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 16px;
   border: 1px solid var(--brass); background: transparent; color: var(--brass); cursor: pointer;
@@ -158,13 +150,8 @@
 .rp-btn--exact { color: var(--brass-hi); }
 @media (hover: hover) and (pointer: fine) { .rp-btn:hover:not(:disabled) { filter: brightness(1.1); } }
 
-.rp-history { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 6px 0 0; list-style: none; border-top: 1px solid rgba(214, 176, 92, 0.2); font-size: 12px; color: var(--ink-3); }
-.rp-history li { display: inline-flex; align-items: center; gap: 3px; }
-.rp-history li:last-child { color: var(--ink); font-weight: 700; }
-.rp-history .rp-pips { --s: 14px; }
-
 /* ---- the verdict ----------------------------------------------------------------------- */
-.rp-verdict { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; }
+.rp-verdict { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; height: 100%; }
 .rp-verdict p { margin: 0; }
 .rp-verdict__head { font-size: 15px; color: var(--ink-2); }
 .rp-verdict__body { display: flex; flex-direction: column; gap: 10px; }
@@ -188,21 +175,65 @@
   .rp-bubble, .rp-mark { animation: none; }
 }
 
-/* Wide screens: the panel stays at the bottom, in three columns, so the table keeps its height. */
+/* ---- controls: phone = 4 rows, wide = one band in columns ----------------------------------- */
+.rp-ctl {
+  display: grid; height: 100%; padding-top: 4px; gap: 8px 10px; align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'beat beat' 'count bid' 'faces faces' 'calls calls';
+  grid-template-rows: 22px 52px 56px 50px;
+}
+.rp-ctl__beat { grid-area: beat; display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.rp-ctl__label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-3); }
+.rp-ctl__beat strong { display: inline-flex; align-items: center; gap: 5px; font-family: var(--deco); font-weight: 700; font-size: 19px; color: var(--brass-hi); }
+.rp-ctl__beat strong .rp-pips { --s: 20px; }
+.rp-ctl__who { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
+.rp-ctl__count { grid-area: count; }
+.rp-ctl__faces { grid-area: faces; min-width: 0; height: 100%; }
+.rp-ctl__bid { grid-area: bid; height: 100%; }
+.rp-ctl__calls { grid-area: calls; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; height: 100%; }
+.rp-ctl__calls .rp-btn { height: 100%; min-height: 0; }
+
+/* ---- on the table: history, my cup's hint, the peek button ---------------------------------- */
+.rp-history {
+  position: absolute; left: 10px; bottom: 10px; z-index: 2; margin: 0; padding: 6px 10px; list-style: none;
+  display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink-3);
+  background: rgba(14, 9, 5, 0.6); border-left: 2px solid rgba(214, 176, 92, 0.5); pointer-events: none;
+}
+.rp-history li { display: flex; align-items: center; gap: 4px; }
+.rp-history li strong { color: var(--ink-2); }
+.rp-history li:last-child { color: var(--ink); }
+.rp-history li:last-child strong { color: var(--brass-hi); }
+.rp-history .rp-pips { --s: 14px; }
+.rp-peek {
+  position: absolute; right: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 12px; border: 1px solid rgba(214, 176, 92, 0.6); background: rgba(14, 9, 5, 0.75);
+  color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+}
+.rp-peek[aria-pressed='true'] { color: var(--brass-hi); border-color: var(--brass); }
+@media (hover: hover) and (pointer: fine) { .rp-peek:hover { background: rgba(60, 40, 14, 0.9); } }
+.rp-me { display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
+.rp-me__turn { padding: 3px 12px; background: var(--brass-hi); color: #1b120a; font-family: var(--deco); font-weight: 700; font-size: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); animation: rp-pop-plain 0.3s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.rp-me__hint { padding: 3px 10px; background: rgba(14, 9, 5, 0.85); border: 1px solid rgba(214, 176, 92, 0.6); font-size: 12px; color: var(--ink); animation: rp-breathe 1.6s ease-in-out infinite; }
+@keyframes rp-breathe { 50% { opacity: 0.6; } }
+
+/* Wide screens: the panel stays at the bottom, one band in columns, so the table keeps its height. */
 @media (min-width: 880px) {
-  .rp-panel {
-    display: grid; grid-template-columns: minmax(220px, 1fr) minmax(360px, 1.5fr) minmax(220px, 1fr);
-    grid-template-areas: 'head pick actions' 'hint pick actions' 'hist hist hist';
-    align-items: center; column-gap: 24px; row-gap: 8px;
-    padding-inline: max(20px, calc((100% - 1180px) / 2));
+  .rp-room { --panel-h: 136px; }
+  .rp-panel { padding-inline: max(20px, calc((100% - 1180px) / 2)); }
+  .rp-ctl {
+    grid-template-columns: minmax(150px, 0.8fr) auto minmax(330px, 1.6fr) minmax(250px, 1fr);
+    grid-template-areas: 'beat count faces bid' 'beat count faces calls';
+    grid-template-rows: 50px 50px; column-gap: 20px;
   }
-  .rp-panel__head { grid-area: head; flex-direction: column; align-items: flex-start; gap: 6px; }
-  .rp-pick { grid-area: pick; flex-wrap: nowrap; }
-  .rp-hint { grid-area: hint; align-self: start; }
-  .rp-actions { grid-area: actions; }
-  .rp-history { grid-area: hist; }
-  .rp-panel__spectator, .rp-verdict { grid-column: 1 / -1; }
-  .rp-verdict { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 24px; }
+  .rp-ctl__beat { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; height: 100%; }
+  .rp-ctl__beat strong { font-size: 26px; }
+  .rp-ctl__beat strong .rp-pips { --s: 26px; }
+  .rp-ctl__faces { align-self: center; height: 70px; }
+  .rp-ctl__count .rp-step { height: 70px; }
+  .rp-verdict { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: center; column-gap: 24px; }
   .rp-verdict__body { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
   .rp-verdict .rp-btn { min-width: 260px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-me__turn, .rp-me__hint { animation: none; }
 }

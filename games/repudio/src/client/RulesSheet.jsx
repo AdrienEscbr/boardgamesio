@@ -14,18 +14,18 @@ export default function RulesSheet({ open, onClose, settings }) {
         <section>
           <h3>Une manche</h3>
           <ul>
-            <li>Tout le monde secoue son gobelet. Vous seul voyez vos dés.</li>
+            <li>Tout le monde secoue son gobelet. Touchez le vôtre pour regarder vos dés : vous seul les voyez.</li>
             <li>Chacun à son tour, dans le sens des aiguilles d’une montre, <strong>surenchérit</strong> : « au moins 7 cinq sur la table ». Plus de dés (n’importe quelle face), ou autant de dés avec une face plus haute.</li>
             <li>Ou il <strong>doute</strong> de la mise précédente : les gobelets se lèvent et on compte. S’il y a moins de dés que la mise, celui qui a misé perd un dé ; sinon, celui qui a douté en perd un.</li>
             <li>Celui qui a perdu un dé ouvre la manche suivante (ou son voisin, s’il est éliminé).</li>
           </ul>
         </section>
         <section>
-          <h3>Les as</h3>
+          <h3>Les étoiles</h3>
           <ul>
-            <li>Les as (les 1) sont des <strong>jokers</strong> : ils comptent pour la face misée.</li>
-            <li>On ne peut pas ouvrir une manche sur les as.</li>
-            <li>Miser sur les as : il en faut au moins <strong>la moitié</strong> de la mise précédente (arrondie au-dessus). Revenir des as : il faut <strong>le double plus un</strong>.</li>
+            <li>La face <strong>étoile</strong> (à la place du 1) est un <strong>joker</strong> : elle compte pour la face misée.</li>
+            <li>On ne peut pas ouvrir une manche sur les étoiles.</li>
+            <li>Miser sur les étoiles : il en faut au moins <strong>la moitié</strong> de la mise précédente (arrondie au-dessus). Revenir des étoiles : il faut <strong>le double plus un</strong>.</li>
           </ul>
         </section>
         <section>
@@ -34,7 +34,7 @@ export default function RulesSheet({ open, onClose, settings }) {
         </section>
         <section>
           <h3>Palifico{on(settings?.palificoRule)}</h3>
-          <p>La première fois qu’un joueur tombe à <strong>un seul dé</strong>, la manche suivante est un palifico : les as ne sont plus jokers, il ouvre sur la face qu’il veut (les as compris), puis la face ne change plus : seul le nombre monte. Une fois par joueur, et pas quand il ne reste que deux joueurs.</p>
+          <p>La première fois qu’un joueur tombe à <strong>un seul dé</strong>, la manche suivante est un palifico : les étoiles ne sont plus jokers, il ouvre sur la face qu’il veut (les étoiles comprises), puis la face ne change plus : seul le nombre monte. Une fois par joueur, et pas quand il ne reste que deux joueurs.</p>
         </section>
         <section>
           <h3>Le temps</h3>
