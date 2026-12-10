@@ -99,9 +99,9 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     if (rollKey == null) return undefined;
     setRollStart(performance.now());
     const ids = [
-      setTimeout(() => sound('rattle'), ROLL.lift),
-      setTimeout(() => sound('rattle'), ROLL.lift + 420),
-      setTimeout(() => { sound('slam'); haptic('light'); }, ROLL.slam),
+      setTimeout(() => sound('denRattle'), ROLL.lift),
+      setTimeout(() => sound('denRattle'), ROLL.lift + 420),
+      setTimeout(() => { sound('denSet'); haptic('light'); }, ROLL.slam),
     ];
     return () => ids.forEach(clearTimeout);
   }, [rollKey]);
@@ -113,7 +113,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const canPeek = !!meP && !meP.out && mySeat >= 0 && v.phase === 'bid' && !rolling && !readOnly;
   const togglePeek = () => {
     setPeek((p) => {
-      sound(p ? 'place' : 'whiff');
+      sound('denPeek');
       return !p;
     });
     setPeeked(true);
@@ -135,15 +135,15 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     setRevealStart(performance.now());
     setCounted(0);
     setVerdict(false);
-    sound('whiff');
-    const ids = plan.lit.map((l, i) => setTimeout(() => { setCounted(i + 1); sound('peg'); }, l.at));
+    sound('denLift');
+    const ids = plan.lit.map((l, i) => setTimeout(() => { setCounted(i + 1); sound('denCount'); }, l.at));
     ids.push(setTimeout(() => {
       setVerdict(true);
       const r = result;
       const mine = r.loserId === me || r.winnerId === me;
-      if (r.winnerId) sound('success');
-      else if (r.eliminatedId) sound('sink');
-      else sound(r.loserId === me ? 'thud' : 'rubble');
+      if (r.winnerId) sound('denGain');
+      else if (r.eliminatedId) sound('denOut');
+      else sound(r.loserId === me ? 'denLose' : 'denOther');
       if (mine) haptic(r.winnerId ? 'success' : 'error');
     }, plan.verdictAt));
     return () => ids.forEach(clearTimeout);
@@ -153,11 +153,11 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const lastBidKey = v.bid ? `${v.round}-${v.bids.length}` : null;
   useEffect(() => {
     if (!lastBidKey) return;
-    sound('chip');
+    sound('denChip');
   }, [lastBidKey]);
   const wasMine = useRef(false);
   useEffect(() => {
-    if (myTurn && !wasMine.current) { sound('turn'); haptic('turn'); }
+    if (myTurn && !wasMine.current) { sound('denTurn'); haptic('turn'); }
     wasMine.current = myTurn;
   }, [myTurn]);
 
@@ -187,7 +187,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const pickFace = (f) => {
     const floor = floorFor(f);
     if (floor == null) return;
-    sound('pick');
+    sound('denPick');
     // To or from the stars the scale changes: jump to the lowest legal count.
     const across = (f === 1) !== (face === 1);
     setFace(f);
@@ -195,7 +195,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   };
   const step = (d) => {
     const next = Math.min(total, Math.max(floorFor(face) ?? 1, count + d));
-    if (next !== count) { sound('tick'); setCount(next); }
+    if (next !== count) { sound('denTick'); setCount(next); }
   };
   const err = bidError(v.bid, { count, face }, rules);
 
@@ -207,7 +207,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
       await (local ? local.act(action) : sendAction(room.id, action));
       return true;
     } catch (e) {
-      sound('error');
+      sound('denError');
       toast({ title: errorMessage(e.code, e.details), tone: 'error' });
       return false;
     } finally {
@@ -217,7 +217,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
   const doBid = () => { if (!err) { haptic('light'); send({ type: 'bid', count, face }); } };
   const doDudo = () => { haptic('medium'); send({ type: 'dudo' }); };
   const doCalza = () => { haptic('medium'); send({ type: 'calza' }); };
-  const doReady = () => { sound('pick'); send({ type: 'ready' }); };
+  const doReady = () => { sound('denPick'); send({ type: 'ready' }); };
 
   const togglePause = async () => {
     if (local) { local.togglePause?.(); return; }
