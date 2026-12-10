@@ -241,6 +241,7 @@
     linear-gradient(90deg, transparent, var(--brass)) left center / calc(100% - 10px) 1px no-repeat;
 }
 .rp-me__turn::after { transform: scaleX(-1); }
+.rp-me .is-off { visibility: hidden; animation: none; }
 @keyframes rp-me-in { from { opacity: 0; letter-spacing: 0.4em; } to { opacity: 1; letter-spacing: 0.22em; } }
 .rp-me__hint { font-size: 12px; letter-spacing: 0.4px; color: var(--ink-2); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); animation: rp-breathe 1.8s ease-in-out infinite; }
 @keyframes rp-breathe { 50% { opacity: 0.6; } }

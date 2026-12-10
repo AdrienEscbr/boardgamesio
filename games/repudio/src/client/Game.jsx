@@ -305,8 +305,9 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
           )}
           {(meTurn || meHint) && (
             <div className="rp-me">
-              {meTurn && <span className="rp-me__turn">{v.bid ? 'À vous' : 'À vous d’ouvrir'}</span>}
-              {meHint && <span className="rp-me__hint">{meHint}</span>}
+              {/* Both lines keep their room, so « À vous » never moves when the hint goes. */}
+              <span className={`rp-me__turn${meTurn ? '' : ' is-off'}`} aria-hidden={!meTurn}>{v.bid ? 'À vous' : 'À vous d’ouvrir'}</span>
+              <span className={`rp-me__hint${meHint ? '' : ' is-off'}`} aria-hidden={!meHint}>Touchez votre gobelet pour voir vos dés</span>
             </div>
           )}
           {canPeek && (

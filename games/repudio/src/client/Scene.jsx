@@ -531,7 +531,10 @@ function Projector({ order, players, mode }) {
       v.set(x + 0.15 * Math.sin(rotation), y, z + 0.15 * Math.cos(rotation)).project(camera);
       // Never above the top of the table's box: a far label slides down onto its cup instead.
       // and never past the sides (room kept for the marks that stick out of a label).
-      const top = Math.max(((1 - v.y) / 2) * size.height, el.offsetHeight + 6);
+      // What sticks out above the card (the shout, the −1 mark) counts too.
+      const shout = el.querySelector('.rp-bubble--shout');
+      const above = shout ? shout.offsetHeight + 4 : el.querySelector('.rp-mark') ? 12 : 0;
+      const top = Math.max(((1 - v.y) / 2) * size.height, el.offsetHeight + above + 6);
       const half = el.offsetWidth / 2 + 14;
       const left = Math.min(Math.max(((v.x + 1) / 2) * size.width, half), size.width - half);
       el.style.transform = `translate(${left}px, ${top}px) translate(-50%, -100%)`;
