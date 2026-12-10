@@ -1,0 +1,21 @@
+/* Home-page thumbnail (loaded with the home page, not with the table): a strip of green felt
+   in a dark wooden rail edged with brass, a leather cup lying on its side, two ivory dice. */
+.rp-cover {
+  display: flex; align-items: center; gap: 5px; height: 42px; width: max-content; padding: 0 9px 0 6px; box-sizing: border-box;
+  border-radius: 21px;
+  background: radial-gradient(ellipse at 50% 35%, #2a7556, #1d5a42 55%, #0f3526);
+  box-shadow: 0 0 0 3px #3a1f10, 0 0 0 4px #c9a24f, 0 3px 6px rgba(0, 0, 0, 0.4), inset 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+/* The cup on its side, mouth to the right: a tapered leather barrel with two brass bands. */
+.rp-cover__cup {
+  position: relative; width: 30px; height: 24px; flex: none;
+  clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 88%);
+  background: linear-gradient(#7a3520, #5b2617 45%, #2e120a);
+  box-shadow: inset -2px 0 0 #c9a24f, inset 3px 0 0 #c9a24f;
+}
+.rp-cover__cup i {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 5px;
+  background: radial-gradient(ellipse at 100% 50%, #1a0a05 60%, transparent 62%);
+}
+.rp-cover .rp-cover__die { --s: 21px; box-shadow: 0 2px 0 #b9ad8c, 0 3px 4px rgba(0, 0, 0, 0.45); }
+.rp-cover .rp-cover__die.is-tilted { transform: rotate(14deg) translateY(1px); }

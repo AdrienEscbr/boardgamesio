@@ -1,0 +1,283 @@
+/* =========================================================
+   RepudIO — a 1925 gambling den. The table is 3D (Scene.jsx);
+   everything you press is 2D: a dark-wood command panel with brass
+   fillets and Art Deco type. The same in light and dark themes.
+   ========================================================= */
+.rp-room {
+  --ink: #f3ead2;
+  --ink-2: rgba(243, 234, 210, 0.74);
+  --ink-3: rgba(243, 234, 210, 0.5);
+  --brass: #d6b05c;
+  --brass-hi: #fff1c9;
+  --brass-lo: #8a6a2a;
+  --wood: #1b120a;
+  --wood-2: #2a1b0e;
+  --felt: #1d5a42;
+  --ivory: #f6efdc;
+  --pip: #8c1c24;
+  --doubt: #9c1f29;
+  --deco: 'Cinzel', Georgia, serif;
+  --panel-h: 252px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
+  color: var(--ink);
+  background: #0c0806;
+  font-family: var(--font-ui, system-ui), sans-serif;
+}
+
+/* ---- top bar ------------------------------------------------------------------------- */
+.rp-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px; z-index: 3; border-bottom: 1px solid rgba(214, 176, 92, 0.35); background: linear-gradient(#140d07, #0c0806); }
+.rp-bar__title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.rp-bar__name { font-family: var(--deco); font-weight: 700; font-size: 21px; letter-spacing: 3px; color: var(--brass); }
+.rp-bar__chip { font-size: 12px; letter-spacing: 1.5px; color: var(--ink-2); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rp-bar__side { display: flex; gap: 2px; }
+.rp-icon { color: var(--ink-2); }
+@media (hover: hover) and (pointer: fine) { .rp-icon:hover { background: rgba(214, 176, 92, 0.14); color: var(--ink); } }
+
+/* ---- table + panel ------------------------------------------------------------------- */
+.rp-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.rp-stage { position: relative; flex: 1; min-height: 220px; }
+.rp-canvas { position: absolute !important; inset: 0; touch-action: none; }
+/* ---- seat labels (drei Html over the cups) ---------------------------------------------- */
+.rp-labels { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.rp-anchor { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; }
+.rp-seat { position: relative; }
+.rp-seat__card {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  min-width: 84px; padding: 5px 10px 6px; border: 1px solid rgba(214, 176, 92, 0.55);
+  background: rgba(14, 9, 5, 0.82); color: var(--ink); white-space: nowrap; text-align: center;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
+  transition: border-color 0.2s, background 0.2s;
+}
+.rp-seat__name { display: flex; align-items: center; gap: 4px; font-weight: 700; font-size: 14px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.rp-seat__meta { font-size: 11px; color: var(--ink-2); letter-spacing: 0.5px; }
+.rp-seat.is-turn .rp-seat__card { border-color: var(--brass-hi); background: rgba(70, 48, 16, 0.92); box-shadow: inset 0 0 0 1px var(--brass); }
+.rp-seat.is-out { opacity: 0.55; }
+.rp-seat.is-away .rp-seat__name::after { content: '·zZ'; color: var(--ink-3); font-weight: 400; }
+.rp-seat .rp-timer { width: 100%; margin-top: 2px; }
+.rp-bubble {
+  position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; width: max-content;
+  background: var(--ivory); color: #2a1a0c; font-weight: 700; font-size: 13px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  animation: rp-pop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.rp-bubble.is-top { background: var(--brass-hi); outline: 2px solid var(--brass); }
+.rp-bubble--shout { top: auto; bottom: calc(100% + 4px); background: var(--doubt); color: var(--brass-hi); font-family: var(--deco); font-weight: 700; font-size: 14px; letter-spacing: 0.5px; }
+/* Bottom corner: the top belongs to the shout, and no bid bubble hangs below during a reveal. */
+/* A gaming chip: red for a die lost, green for a die won back; brass notches round the edge. */
+.rp-mark {
+  --chip: #8e1d27; --chip-dark: #4a0c12;
+  position: absolute; right: -16px; bottom: -16px; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; box-sizing: border-box;
+  font-weight: 800; font-size: 13px; color: var(--brass-hi); letter-spacing: 0; /* platform font: Cinzel's 1 reads as an I */
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+  background:
+    radial-gradient(circle, var(--chip) 0 52%, var(--brass) 53% 57%, transparent 58%),
+    repeating-conic-gradient(var(--ivory) 0 12deg, var(--chip) 12deg 30deg);
+  border: 2px solid var(--chip-dark);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  animation: rp-chip 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.rp-mark.is-gain { --chip: #23654a; --chip-dark: #0f3526; }
+@keyframes rp-chip { from { transform: translateY(-14px) rotate(-160deg) scale(0.6); opacity: 0; } }
+@keyframes rp-pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } }
+@keyframes rp-pop-plain { from { transform: scale(0.5); opacity: 0; } }
+
+/* ---- overlays on the table -------------------------------------------------------------- */
+.rp-banner {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2; max-width: calc(100% - 24px);
+  padding: 4px 12px; border: 1px solid var(--brass); background: rgba(20, 12, 6, 0.86); font-size: 13px; text-align: center;
+}
+.rp-banner strong { font-family: var(--deco); font-weight: 700; color: var(--brass-hi); letter-spacing: 0.5px; }
+.rp-count {
+  position: absolute; top: 10px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 8px;
+  padding: 4px 12px; border: 1px solid var(--brass); background: rgba(20, 12, 6, 0.86);
+}
+.rp-count__n { font-family: var(--deco); font-weight: 700; font-size: 32px; line-height: 1; color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.rp-count__face .rp-pips { --s: 26px; }
+.rp-count__of { font-size: 13px; color: var(--ink-2); letter-spacing: 0.5px; }
+
+/* ---- the command panel ------------------------------------------------------------------- */
+.rp-panel {
+  position: relative; display: flex; flex-direction: column; gap: 10px;
+  padding: 12px 14px calc(14px + var(--safe-bottom));
+  background: linear-gradient(var(--wood-2), var(--wood)); border-top: 2px solid var(--brass);
+  /* The same height at every step of the game: nothing jumps. */
+  height: calc(var(--panel-h) + var(--safe-bottom)); flex: none; overflow: hidden; box-sizing: border-box;
+}
+.rp-panel::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; pointer-events: none;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 6px, rgba(214, 176, 92, 0.35) 6px 7px),
+    repeating-linear-gradient(-45deg, transparent 0 6px, rgba(214, 176, 92, 0.35) 6px 7px);
+}
+.rp-panel > .rp-timer { position: absolute; left: 0; right: 0; top: 0; height: 8px; z-index: 1; }
+.rp-panel > .rp-timer > span { box-shadow: 0 0 12px rgba(240, 205, 120, 0.8); }
+.rp-panel.is-mine { box-shadow: 0 -10px 30px -12px rgba(214, 176, 92, 0.55); }
+.rp-panel__spectator { color: var(--ink-2); margin: 0; }
+
+.rp-stepper { display: flex; align-items: center; gap: 4px; }
+.rp-step {
+  width: 44px; height: 52px; border: 1px solid var(--brass); background: transparent; color: var(--brass);
+  font-size: 26px; line-height: 1; cursor: pointer; border-radius: 6px; transition: background 0.15s, transform 0.1s;
+}
+.rp-step:active:not(:disabled) { transform: scale(0.94); }
+.rp-step:disabled { opacity: 0.3; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .rp-step:hover:not(:disabled) { background: rgba(214, 176, 92, 0.15); } }
+.rp-stepper__n { min-width: 48px; text-align: center; font-family: var(--deco); font-weight: 700; font-size: 34px; color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.rp-faces { flex: 1; min-width: 240px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.rp-face { height: 100%; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px;
+  border: 1px solid rgba(214, 176, 92, 0.35); background: rgba(0, 0, 0, 0.25); border-radius: 8px; color: var(--ink-2);
+  cursor: pointer; transition: transform 0.12s, border-color 0.15s, background 0.15s;
+}
+.rp-face .rp-pips { --s: 24px; }
+.rp-face small { font-size: 11px; font-weight: 600; }
+.rp-face.is-on { border-color: var(--brass-hi); background: rgba(214, 176, 92, 0.28); color: var(--brass-hi); transform: translateY(-2px); box-shadow: 0 0 0 1px var(--brass); }
+.rp-face:disabled { opacity: 0.28; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .rp-face:hover:not(:disabled):not(.is-on) { border-color: var(--brass); } }
+.rp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 16px;
+  border: 1px solid var(--brass); background: transparent; color: var(--brass); cursor: pointer;
+  font-family: var(--deco); font-weight: 700; font-size: 18px; letter-spacing: 0.5px; transition: transform 0.1s, filter 0.15s, opacity 0.15s;
+}
+.rp-btn .rp-pips { --s: 22px; }
+.rp-btn:active:not(:disabled) { transform: scale(0.97); }
+.rp-btn:disabled { opacity: 0.35; cursor: default; }
+.rp-btn--bid { background: linear-gradient(#e8c779, #c79b45); color: #1b120a; border-color: var(--brass-hi); }
+.rp-btn--doubt { background: var(--doubt); color: var(--brass-hi); border-color: #c33b46; }
+.rp-btn--exact { color: var(--brass-hi); }
+@media (hover: hover) and (pointer: fine) { .rp-btn:hover:not(:disabled) { filter: brightness(1.1); } }
+
+/* ---- the verdict: what was called and what came of it, then the one thing to do ---------- */
+.rp-verdict { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; height: 100%; padding-top: 6px; box-sizing: border-box; }
+.rp-verdict p { margin: 0; }
+.rp-verdict__text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rp-verdict__head { font-size: 13px; letter-spacing: 0.3px; color: var(--ink-3); }
+.rp-verdict__body { display: flex; flex-direction: column; gap: 6px; }
+.rp-verdict__line { font-size: 18px; font-weight: 700; color: var(--brass-hi); line-height: 1.3; }
+.rp-verdict__note { font-size: 13px; color: var(--ink-2); }
+.rp-verdict__note strong { font-family: var(--deco); font-weight: 700; color: var(--brass); letter-spacing: 1px; margin-right: 4px; }
+.rp-verdict__win { font-family: var(--deco); font-weight: 700; font-size: 22px; color: var(--brass-hi); letter-spacing: 1px; }
+.rp-verdict__wait, .rp-verdict__counting { font-size: 14px; color: var(--ink-3); }
+.rp-verdict__act { display: flex; }
+.rp-verdict__act .rp-btn { flex: 1; }
+
+/* ---- timer ------------------------------------------------------------------------------- */
+.rp-timer { display: block; height: 4px; background: rgba(0, 0, 0, 0.55); overflow: hidden; }
+.rp-timer > span { display: block; height: 100%; background: var(--brass-hi); transform-origin: left; animation: rp-drain linear forwards; }
+/* Brass for most of the turn, red for the last quarter: the hurry is seen before it is too late. */
+@keyframes rp-drain {
+  0% { transform: scaleX(1); background: var(--brass-hi); }
+  70% { transform: scaleX(0.3); background: var(--brass-hi); }
+  80% { background: #e0604f; }
+  100% { transform: scaleX(0); background: #e0604f; }
+}
+
+/* ---- pause ------------------------------------------------------------------------------- */
+.rp-paused { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(8, 5, 3, 0.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.rp-paused__card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 32px; border: 1px solid var(--brass); background: var(--wood); color: var(--ink); text-align: center; }
+.rp-paused__card strong { font-family: var(--deco); font-weight: 700; font-size: 24px; color: var(--brass-hi); letter-spacing: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-bubble, .rp-mark { animation: none; }
+}
+
+/* ---- controls: phone = 4 rows, wide = one band in columns ----------------------------------- */
+.rp-ctl {
+  display: grid; height: 100%; padding-top: 4px; gap: 8px 10px; align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'beat beat' 'count bid' 'faces faces' 'calls calls';
+  grid-template-rows: 22px 52px 56px 50px;
+}
+.rp-ctl__beat { grid-area: beat; display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.rp-ctl__label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink-3); }
+.rp-ctl__beat strong { display: inline-flex; align-items: center; gap: 5px; font-family: var(--deco); font-weight: 700; font-size: 19px; color: var(--brass-hi); }
+.rp-ctl__beat strong .rp-pips { --s: 20px; }
+.rp-ctl__who { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
+.rp-ctl__count { grid-area: count; }
+.rp-ctl__faces { grid-area: faces; min-width: 0; height: 100%; }
+.rp-ctl__bid { grid-area: bid; height: 100%; }
+.rp-ctl__calls { grid-area: calls; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; height: 100%; }
+.rp-ctl__calls .rp-btn { height: 100%; min-height: 0; }
+
+/* ---- on the table: history, my cup's hint, the peek button ---------------------------------- */
+.rp-history {
+  position: absolute; left: 10px; bottom: 10px; z-index: 2; margin: 0; padding: 6px 10px; list-style: none;
+  display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink-3);
+  background: rgba(14, 9, 5, 0.6); border-left: 2px solid rgba(214, 176, 92, 0.5); pointer-events: none;
+}
+.rp-history li { display: flex; align-items: center; gap: 4px; }
+.rp-history li strong { color: var(--ink-2); }
+.rp-history li:last-child { color: var(--ink); }
+.rp-history li:last-child strong { color: var(--brass-hi); }
+.rp-history .rp-pips { --s: 14px; }
+.rp-peek {
+  position: absolute; right: 10px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 12px; border: 1px solid rgba(214, 176, 92, 0.6); background: rgba(14, 9, 5, 0.75);
+  color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+}
+.rp-peek[aria-pressed='true'] { color: var(--brass-hi); border-color: var(--brass); }
+@media (hover: hover) and (pointer: fine) { .rp-peek:hover { background: rgba(60, 40, 14, 0.9); } }
+.rp-me {
+  position: absolute; left: 50%; bottom: 12px; z-index: 2; transform: translateX(-50%);
+  max-width: calc(100% - 300px); min-width: 140px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; pointer-events: none;
+}
+/* Engraved like the title: brass capitals between two fine rules, no plate. */
+.rp-me__turn {
+  display: flex; align-items: center; gap: 14px; white-space: nowrap;
+  font-family: var(--deco); font-weight: 700; font-size: 17px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--brass-hi); text-shadow: 0 0 16px rgba(240, 205, 120, 0.45), 0 2px 3px rgba(0, 0, 0, 0.9);
+  animation: rp-me-in 0.5s ease-out;
+}
+.rp-me__turn::before, .rp-me__turn::after {
+  content: ''; width: 54px; height: 7px; flex: none;
+  background:
+    radial-gradient(circle, var(--brass-hi) 2px, transparent 2.6px) right center / 7px 7px no-repeat,
+    linear-gradient(90deg, transparent, var(--brass)) left center / calc(100% - 10px) 1px no-repeat;
+}
+.rp-me__turn::after { transform: scaleX(-1); }
+.rp-me .is-off { visibility: hidden; animation: none; }
+@keyframes rp-me-in { from { opacity: 0; letter-spacing: 0.4em; } }
+.rp-me__hint { font-size: 12px; letter-spacing: 0.4px; color: var(--ink-2); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); animation: rp-breathe 1.8s ease-in-out infinite; }
+@keyframes rp-breathe { 50% { opacity: 0.6; } }
+/* Phones: the history goes up to the top left and the peek button shrinks to its eye,
+   so my label has the bottom of the table to itself. */
+@media (max-width: 599px) {
+  .rp-history { top: 10px; bottom: auto; }
+  .rp-peek { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .rp-peek__text { display: none; }
+  .rp-me { max-width: calc(100% - 130px); }
+  .rp-me__turn { font-size: 15px; letter-spacing: 0.14em; gap: 8px; }
+  .rp-me__turn::before, .rp-me__turn::after { width: 24px; }
+}
+
+/* Wide screens: the panel stays at the bottom, one band in columns, so the table keeps its height. */
+@media (min-width: 880px) {
+  .rp-room { --panel-h: 136px; }
+  .rp-panel { padding-inline: max(20px, calc((100% - 1180px) / 2)); }
+  .rp-ctl {
+    grid-template-columns: minmax(150px, 0.8fr) auto minmax(330px, 1.6fr) minmax(250px, 1fr);
+    grid-template-areas: 'beat count faces bid' 'beat count faces calls';
+    grid-template-rows: 50px 50px; column-gap: 20px;
+  }
+  .rp-ctl__beat { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; height: 100%; }
+  .rp-ctl__beat strong { font-size: 26px; }
+  .rp-ctl__beat strong .rp-pips { --s: 26px; }
+  .rp-ctl__faces { align-self: center; height: 70px; }
+  .rp-ctl__count .rp-step { height: 70px; }
+  .rp-verdict {
+    display: grid; grid-template-columns: minmax(0, 1fr) 280px; column-gap: 40px; align-items: center; padding-top: 4px;
+  }
+  .rp-verdict__text { padding-left: 16px; border-left: 1px solid rgba(214, 176, 92, 0.45); }
+  .rp-verdict__line { font-size: 20px; }
+  .rp-verdict__act { justify-content: flex-end; }
+  .rp-verdict__act .rp-btn { height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-me__turn, .rp-me__hint { animation: none; }
+}

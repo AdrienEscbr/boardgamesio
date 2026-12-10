@@ -1,0 +1,4 @@
+/* RepudIO results: the platform's ranking, with the dice left drawn as ivory stars. */
+.rp-results__dice { display: flex; gap: 3px; flex-wrap: wrap; justify-content: flex-end; max-width: 92px; }
+.rp-results__dice .rp-pips { --s: 16px; }
+.rp-results__none { color: var(--text-3, rgba(127, 127, 127, 0.8)); font-weight: 600; }

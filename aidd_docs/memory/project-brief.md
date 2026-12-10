@@ -19,7 +19,7 @@ BoardGamesIO : plateforme de jeux de société en ligne, un serveur et un site c
 
 - Site web mobile-friendly (testable sur téléphone via le réseau local).
 - Identité anonyme : pseudo + jeton stocké dans le navigateur, pas d'inscription.
-- Jeux disponibles : ScrabbleIO, TarotIO, NavalIO, P4IO, PokerIO, PlanchettesIO, DutchIO, CactusIO, MindIO, BlackjackIO, UINIO, DekouIO, CriminelIO.
+- Jeux disponibles : ScrabbleIO, TarotIO, NavalIO, P4IO, PokerIO, PlanchettesIO, DutchIO, CactusIO, MindIO, BlackjackIO, UINIO, DekouIO, CriminelIO, RepudIO.
 - Interface en français.
 
 ## Context
@@ -68,6 +68,7 @@ BoardGamesIO : plateforme de jeux de société en ligne, un serveur et un site c
 | UINIO (même couleur ou même chiffre, annonce et contre, plusieurs manches) | 2 à 8 | oui | Adrien |
 | DekouIO (jeu d’adresse : lancer visé de dés, cubes et obus dans deux boîtes d’œufs, univers champ de bataille) | 2 | oui | Adrien |
 | CriminelIO (déduction sur plateau avec dé : qui, avec quoi, dans quel module, univers station spatiale) | 3 à 6 | oui (3 niveaux) | Adrien |
+| RepudIO (dés menteurs de la famille du Perudo, tripot de 1925, table en 3D) | 2 à 6 | oui (3 niveaux) | Adrien |
 
 ## User Journey maps
 
