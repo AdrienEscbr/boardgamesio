@@ -1,0 +1,60 @@
+---
+objective: "Ajouter RepudIO, un jeu de dés menteurs (famille du Perudo) de 2 à 6 joueurs, robots possibles, par élimination."
+status: in progress (étape 1 faite)
+---
+
+# Plan: RepudIO (dés menteurs)
+
+Auteur affiché : Adrien. Jeu `games/repudio`, paquet `@bgio/repudio`, préfixe de commit `RepudIO :`.
+Mécaniques de la famille du Perudo (dés menteurs), avec un nom et une identité visuelle propres (pas le nom, le logo ni le look d'un jeu du commerce).
+
+## Règles validées (Adrien, 2026-12-10)
+
+| Sujet | Choix |
+| ----- | ----- |
+| Joueurs | 2 à 6, 5 dés chacun, robots possibles |
+| Palifico | Option du salon (activée par défaut) |
+| Calza | Option du salon (activée par défaut) |
+
+## Choix de détail (à corriger si besoin)
+
+| Sujet | Choix proposé |
+| ----- | ------------- |
+| Manche | Chacun lance ses dés sous son gobelet ; on surenchérit à tour de rôle (sens horaire) ou on dit « Dudo ! » |
+| Enchère | Plus de dés (n'importe quelle face), ou autant de dés avec une face plus haute. Au plus le nombre total de dés en jeu |
+| Pacos (les 1) | Jokers : comptent pour toute face annoncée. Interdits en ouverture. Vers les pacos : au moins la moitié (arrondie au-dessus) ; depuis les pacos : le double plus un |
+| Dudo | Les gobelets se lèvent ; si le compte est inférieur à l'enchère, l'enchérisseur perd un dé, sinon celui qui doute |
+| Calza | Seulement à son tour, contre l'enchère en place. Juste : on regagne un dé (jamais plus de 5) ; fausse : on en perd un |
+| Qui ouvre | Au hasard la première manche ; ensuite celui qui a perdu un dé (ou réussi sa calza) ; s'il est éliminé, son voisin de gauche |
+| Palifico | La première fois qu'un joueur tombe à un dé (une seule fois par joueur), la manche suivante : pacos non jokers, ouverture sur n'importe quelle face (pacos compris), la face ne change plus, seul le nombre monte. Pas de palifico quand il ne reste que deux joueurs |
+| Fin | Un joueur sans dé est éliminé ; le dernier qui a encore des dés gagne. Classement : ordre inverse des éliminations |
+| Fin de manche | Tous les dés révélés, « prêt » de chacun pour la manche suivante (60 s au plus) |
+| Chrono | 15, 30 (défaut), 60 s ou illimité ; écoulé ou absent : un robot « normal » joue à sa place |
+| Robots | Facile, normal, difficile : probabilités binomiales sur les dés inconnus. Le facile lit les chances grossièrement et sous-estime les pacos d'en face ; le difficile lit aussi les enchères des autres. Pas de calza avec 5 dés |
+
+Arène (`node games/repudio/scripts/arena.js 600`) : facile 13 %, normal 37 %, difficile 50 % à trois ; normal contre difficile 34/66 ; facile contre normal 42/58.
+
+## Phases
+
+| # | Phase | Commit |
+| - | ----- | ------ |
+| 1 | Moteur + plugin + robots + tests + arène | `RepudIO : moteur, robots et plugin` |
+| 2 | Maquette visuelle `/#/dev/repudio` : univers à choisir par Adrien | `RepudIO : maquette visuelle` |
+| 3 | Écran de jeu complet, enregistrement dans `apps/server` et `apps/web`, docs | `RepudIO : écran de jeu…` |
+
+## Impact
+
+| Category | Verdict and evidence | Handled in |
+| -------- | -------------------- | ---------- |
+| architecture | aucune évolution du socle : pause `autoMs` pour le lancer des dés, pause `waitFor` pour la révélation, `botMs` pour laisser suivre les enchères des robots | 1 |
+| regression | ajout pur ; enregistrement dans les deux registres | 3 |
+| documentation | `aidd_docs/memory/project-brief.md` (tableau des jeux), `codebase-map.md`, `testing.md`, `README.md` | 3 |
+
+## Rules
+
+| Rule | Why it applies |
+| ---- | -------------- |
+| `view` ne révèle jamais d'information cachée | dés des autres gobelets jusqu'à la révélation |
+| `rng` injecté dans toute fonction aléatoire | lancers, robots |
+| Interface en français, code en anglais | tout le jeu |
+| `npm test` avant commit, `npm run build` avant push | coding-assertions |
