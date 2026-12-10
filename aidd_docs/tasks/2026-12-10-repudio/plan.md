@@ -54,7 +54,7 @@ Le tripot de 1925, **table en 3D** et **commandes en 2D** (maquettes comparées 
 | - | ----- | ------ |
 | 1 | Moteur + plugin + robots + tests + arène | `RepudIO : moteur, robots et plugin` |
 | 2 | Maquette jouable `/#/dev/repudio` : tripot de 1925 en 3D, commandes en 2D | `RepudIO : maquette du tripot en 3D` |
-| 3 | Écran de jeu complet, enregistrement dans `apps/server` et `apps/web`, docs | `RepudIO : écran de jeu…` |
+| 3 | Salon (niveau, pile juste, palifico), résultats, couverture, enregistrement dans `apps/server` et `apps/web`, test réseau, docs | `RepudIO : salon, résultats et mise en ligne` |
 
 ## Impact
 

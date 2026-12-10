@@ -13,8 +13,9 @@ import { blackjack } from '@bgio/blackjack/server';
 import { uinio } from '@bgio/uinio/server';
 import { dekou } from '@bgio/dekou/server';
 import { criminel } from '@bgio/criminel/server';
+import { repudio } from '@bgio/repudio/server';
 
-const server = createPlatformServer({ games: [scrabble, tarot, naval, p4, poker, planchettes, dutch, cactus, mind, blackjack, uinio, dekou, criminel] });
+const server = createPlatformServer({ games: [scrabble, tarot, naval, p4, poker, planchettes, dutch, cactus, mind, blackjack, uinio, dekou, criminel, repudio] });
 server.preload();
 const port = await server.listen(process.env.PORT || 3001);
 console.log(`BoardGamesIO server listening on port ${port}`);

@@ -14,6 +14,7 @@ Plateforme de jeux de société en ligne : un serveur et un site communs, et un 
 | UINIO (même couleur ou même chiffre, plusieurs manches) | 2 à 8, robots possibles | Jouable |
 | DekouIO (lancer visé de dés, cubes et obus dans deux boîtes d’œufs) | 2, robots possibles | Jouable |
 | CriminelIO (enquête à bord d’une station spatiale : qui, avec quoi, où) | 3 à 6, robots possibles | Jouable |
+| RepudIO (dés menteurs sous le gobelet, dans un tripot de 1925 en 3D) | 2 à 6, robots possibles | Jouable |
 
 ## Démarrer en local
 

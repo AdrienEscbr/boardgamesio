@@ -23,6 +23,7 @@ scope: all
   - `node games/mind/scripts/arena.js [codes]` (essais moyens par niveau et format, puis courses entre niveaux)
   - `node games/naval/scripts/arena.js [parties]`
   - `node games/criminel/scripts/arena.js [parties]` (tables mixtes facile, normal, difficile : victoires par niveau, tours, accusations fausses)
+  - `node games/repudio/scripts/arena.js [parties] [niveaux] [calza=0|1] [palifico=0|1]` (parties entières entre niveaux)
   - `node games/uinio/scripts/arena.js [parties] [niveaux] [cumul=0|1] [pioche-jusqu-a-jouer=0|1] [doublons=0|1]`
   - `node games/blackjack/scripts/arena.js [mains] [jeux]` (rendement de la stratégie de base, des règles du croupier et du hasard)
   - `node games/tarot/scripts/arena.js [parties]`, `node games/tarot/scripts/simulate.js [joueurs] [donnes] [seed]`

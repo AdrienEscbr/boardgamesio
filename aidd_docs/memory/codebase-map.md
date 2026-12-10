@@ -39,6 +39,7 @@ flowchart TD
 - `packages/ui/src` : `components/` (`ui.jsx`, `Toaster`, `NicknameSheet`, `SettingsSheet`…), `lib/` (`socket.js`, `store.js`, `i18n.js`, `prefs.js`, `feedback.js`), `styles/` (`tokens.css`, `base.css`).
 - `games/<jeu>/package.json` : exports `./engine`, `./server`, `./client`, `./client/*`.
 - `games/criminel/src/client/assets/plateau-vaisseau-complet.svg` : l'illustration du plateau, dessinée sur la grille de `src/engine/board.js` (19 × 23 cases). `Board.jsx` la pose en fond ; si la disposition du plan change, il faut la redessiner.
+- `games/repudio/src/client` : la table est en 3D (`Scene.jsx`, react-three-fiber), les commandes en 2D (`Game.jsx`). Les étiquettes des joueurs sont du DOM projeté sur les gobelets à chaque image (`Projector`), pas des `Html` de drei (erreurs de démontage sous React 19). `pips.jsx` (dés à plat, sans 3D) sert aussi à la couverture et aux résultats. Ses sons `den…` sont dans `packages/ui/src/lib/feedback.js`.
 - `games/scrabble/assets/dictionaries` : dictionnaires FR/EN chargés côté serveur (`src/server/dictionary.js`), qui en tire aussi le trie des robots (`src/engine/lexicon.js`, coups générés par `src/engine/bot.js`).
-- Pages de revue design non liées : `/#/dev/cartes` (tarot), `/#/dev/naval`, `/#/dev/p4`, `/#/dev/mind`.
+- Pages de revue design non liées : `/#/dev/cartes` (tarot), `/#/dev/naval`, `/#/dev/p4`, `/#/dev/mind`, `/#/dev/repudio` (partie entière contre 1 à 5 robots).
 - `.github/workflows/pages.yml` : tests + build + déploiement GitHub Pages.

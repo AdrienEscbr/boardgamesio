@@ -15,32 +15,9 @@ import Scene from './Scene.jsx';
 import RulesSheet from './RulesSheet.jsx';
 import { ROLL, revealPlan } from './reveal.js';
 import { FACE_NAMES, bidWords, plural } from './i18n.js';
+import { Pips } from './pips.jsx';
 import './fonts.js';
 import './repudio.css';
-
-// The joker face: an eight-branch Art Deco star (as on the 3D dice).
-const STAR = Array.from({ length: 16 }, (_, k) => {
-  const r = k % 2 ? 2.6 : k % 4 ? 6 : 8;
-  const a = (k / 16) * Math.PI * 2 - Math.PI / 2;
-  return `${k ? 'L' : 'M'}${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
-}).join(' ') + 'Z';
-const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-
-/** A flat die, for the panel and the labels. */
-export function Pips({ face, className = '' }) {
-  if (face === 1) {
-    return (
-      <span className={`rp-pips is-star ${className}`} aria-hidden>
-        <svg viewBox="-10 -10 20 20"><path d={STAR} /><circle r="1.6" /></svg>
-      </span>
-    );
-  }
-  return (
-    <span className={`rp-pips ${face === 1 ? 'is-ace' : ''} ${className}`} aria-hidden>
-      {Array.from({ length: 9 }, (_, i) => <i key={i} className={PIPS[face]?.includes(i) ? 'on' : ''} />)}
-    </span>
-  );
-}
 
 /** Time left, as a draining bar (CSS animation, no re-render). */
 function TurnBar({ turn }) {

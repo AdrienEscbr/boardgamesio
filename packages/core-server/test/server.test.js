@@ -15,6 +15,8 @@ import { dekou } from '@bgio/dekou/server';
 import { botAction as dekouBot } from '@bgio/dekou/engine';
 import { createCriminelPlugin } from '@bgio/criminel/server';
 import { decide as criminelBot } from '@bgio/criminel/engine';
+import { createRepudioPlugin } from '@bgio/repudio/server';
+import { decide as repudioBot } from '@bgio/repudio/engine';
 
 const tarot = createTarotPlugin({ trickPauseMs: 0, chienPauseMs: 0 });
 const naval = createNavalPlugin({ placementMs: 60_000, finalPauseMs: 0 });
@@ -22,6 +24,7 @@ const p4 = createP4Plugin({ roundPauseMs: 0 });
 const dutch = createDutchPlugin({ peekMs: 60_000, botBurnMs: 0, burnMs: 0, revealMs: 0 });
 const cactus = createCactusPlugin({ peekMs: 60_000, reactMs: 0, closingMs: 0, revealMs: 0 });
 const criminel = createCriminelPlugin({ pace: 0 });
+const repudio = createRepudioPlugin({ rollMs: 0, botMs: 0 });
 const blackjack = createBlackjackPlugin({ botThinkMs: 0, dealerRevealMs: 0, dealerDrawMs: 0, settlePauseMs: 0 });
 
 /** Scrabble with a dictionary that accepts everything (moves are random in tests). */
@@ -89,7 +92,7 @@ const clients = new Set();
 
 before(async () => {
   server = createPlatformServer({
-    games: [scrabbleAnyWord, race, raceNoBots, raceNotes, tarot, naval, p4, dutch, cactus, blackjack, dekou, criminel],
+    games: [scrabbleAnyWord, race, raceNoBots, raceNotes, tarot, naval, p4, dutch, cactus, blackjack, dekou, criminel, repudio],
     origins: [],
     timings: { lobbyGraceMs: 150, awayTurnMs: 150, botMinMs: 20, botMaxMs: 40 },
   });
@@ -608,6 +611,48 @@ test('dekou: a human throws dice, cubes and shells against a robot over the netw
   }
   assert.equal(state.status, 'finished');
   assert.ok(['empty', 'limit'].includes(state.game.results.reason));
+  host.close();
+});
+
+test('repudio: a human bids and doubts against two robots, never seeing their dice before the reveal', async () => {
+  const host = await connect();
+  const { room } = await host.call('room:create', { gameId: 'repudio', settings: { botLevel: 'hard', calza: true, palifico: true } });
+  assert.equal((await host.call('room:updateSettings', { roomId: room.id, settings: { maxPlayers: 7 } })).error, 'INVALID_SETTINGS');
+  await host.call('room:addBot', { roomId: room.id });
+  await host.call('room:addBot', { roomId: room.id });
+  assert.equal((await host.call('room:start', { roomId: room.id })).ok, true);
+  const me = host.session.playerId;
+  let seed = 7;
+  const rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  let state = (await host.call('room:sync', { roomId: room.id })).room;
+  let reveals = 0;
+  for (let guard = 0; guard < 4000 && state.status !== 'finished'; guard++) {
+    const v = state.game;
+    // Nobody's dice but mine travel before the cups are lifted.
+    assert.ok(v.players.every((p) => p.dice === undefined));
+    if (v.phase === 'bid') assert.equal(v.roundResult, null);
+    const mine = v.players.find((p) => p.id === me);
+    let action = null;
+    if (v.phase === 'reveal' && !mine.ready) {
+      reveals += 1;
+      assert.equal(Object.keys(v.roundResult.dice).length, 3);
+      action = { type: 'ready' };
+    } else if (v.phase === 'bid' && !v.rolling && v.turn === me) action = repudioBot(v, 'normal', rng);
+    if (action) {
+      const res = await host.call('game:action', { roomId: room.id, action });
+      assert.equal(res.ok, true, res.error);
+    } else {
+      const seq = v.seq;
+      await Promise.race([host.nextState((s) => s.game && (s.status === 'finished' || s.game.seq > seq)), wait(500)]);
+    }
+    state = (await host.call('room:sync', { roomId: room.id })).room;
+  }
+  assert.equal(state.status, 'finished');
+  const { results } = state.game;
+  assert.equal(results.ranking.length, 3);
+  assert.equal(results.ranking[0].playerId, results.winnerId);
+  assert.ok(results.ranking[0].dice >= 1);
+  assert.ok(reveals >= 1);
   host.close();
 });
 
