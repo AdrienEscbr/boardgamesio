@@ -454,29 +454,36 @@ function Verdict({ result, shown, nameOf, verb, finished, winnerId, ready, waiti
     else line = `${there}, pas ${bid.count}. ${nameOf(loserId)} ${verb(loserId, 'perdez', 'perd')} un dé.`;
     if (eliminatedId) line += ` ${nameOf(eliminatedId)} ${verb(eliminatedId, 'quittez', 'quitte')} la table.`;
   }
+  const note = shown && nextPalifico && !finished
+    ? <p className="rp-verdict__note"><strong>Palifico</strong> à la prochaine manche : {nameOf(loserId)} n’{verb(loserId, 'avez', 'a')} plus qu’un dé.</p>
+    : null;
   return (
     <div className="rp-verdict">
-      <p className="rp-verdict__head">{head}</p>
-      <AnimatePresence mode="wait">
-        {shown ? (
-          <motion.div key="v" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rp-verdict__body">
-            <p className="rp-verdict__line">{line}</p>
-            {nextPalifico && !finished && <p className="rp-verdict__note"><strong>Palifico</strong> à la prochaine manche : {nameOf(loserId)} n’{verb(loserId, 'avez', 'a')} plus qu’un dé.</p>}
-            {finished ? (
-              <>
-                <p className="rp-verdict__win">{winnerId ? `${nameOf(winnerId)} ${verb(winnerId, 'remportez', 'remporte')} la partie !` : 'Partie terminée.'}</p>
-                {onNext && <button type="button" className="rp-btn rp-btn--bid" onClick={onNext}>Voir les résultats</button>}
-              </>
-            ) : canReady ? (
-              <button type="button" className="rp-btn rp-btn--bid" onClick={onReady} disabled={busy}>Manche suivante</button>
-            ) : (
-              <p className="rp-verdict__wait">{ready && waiting.length ? `En attente de ${waiting.join(', ')}…` : 'La manche suivante arrive…'}</p>
-            )}
-          </motion.div>
-        ) : (
-          <motion.p key="c" className="rp-verdict__counting" exit={{ opacity: 0 }}>Les gobelets se lèvent, on compte…</motion.p>
-        )}
-      </AnimatePresence>
+      <div className="rp-verdict__text">
+        <p className="rp-verdict__head">{head}</p>
+        <AnimatePresence mode="wait">
+          {shown ? (
+            <motion.div key="v" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rp-verdict__body">
+              <p className="rp-verdict__line">{line}</p>
+              {finished && <p className="rp-verdict__win">{winnerId ? `${nameOf(winnerId)} ${verb(winnerId, 'remportez', 'remporte')} la partie !` : 'Partie terminée.'}</p>}
+              {note}
+            </motion.div>
+          ) : (
+            <motion.p key="c" className="rp-verdict__counting" exit={{ opacity: 0 }}>Les gobelets se lèvent, on compte…</motion.p>
+          )}
+        </AnimatePresence>
+      </div>
+      {shown && (
+        <motion.div className="rp-verdict__act" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}>
+          {finished ? (
+            onNext && <button type="button" className="rp-btn rp-btn--bid" onClick={onNext}>Voir les résultats</button>
+          ) : canReady ? (
+            <button type="button" className="rp-btn rp-btn--bid" onClick={onReady} disabled={busy}>Manche suivante</button>
+          ) : (
+            <p className="rp-verdict__wait">{ready && waiting.length ? `En attente de ${waiting.join(', ')}…` : 'La manche suivante arrive…'}</p>
+          )}
+        </motion.div>
+      )}
     </div>
   );
 }
