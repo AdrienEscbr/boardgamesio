@@ -43,8 +43,9 @@ Le tripot de 1925, **table en 3D** et **commandes en 2D** (maquettes comparées 
 | Caméra | Assis à sa place, un peu au-dessus : ses dés au premier plan, les autres autour d'une table ovale en feutre vert, lampe suspendue |
 | Dés | Animations scriptées (pas de physique) : les gobelets se lèvent, s'agitent, claquent ; le mien se couche à ma droite pour que je voie mes dés |
 | Révélation | Les gobelets se lèvent ; les dés qui comptent s'allument un par un avec un compteur ; puis le verdict ; le dé perdu s'envole |
-| Commandes | Panneau en bois sombre et laiton (en bas sur téléphone, à droite sur grand écran) : nombre −/+, 6 faces avec le minimum permis sous chacune, Miser / Je doute / Pile juste |
+| Commandes | Panneau en bois sombre et laiton, toujours en bas de l'écran (sur grand écran : trois colonnes, résumé / nombre et faces / boutons) : nombre −/+, 6 faces avec le minimum permis sous chacune, Miser / Je doute / Pile juste |
 | Vocabulaire | « Je doute » (Dudo), « Pile juste » (Calza), les as (pacos) |
+| Typographie | Cinzel (capitales romaines gravées) pour le titre, les nombres et les boutons ; la police de la plateforme pour le texte. Limelight et Josefin Sans écartées le 2026-12-10 : peu lisibles |
 | Technique | react-three-fiber (déjà dans le site) ; étiquettes des joueurs en DOM, projetées sur les gobelets à chaque image |
 
 ## Phases

@@ -16,7 +16,7 @@
   --ivory: #f6efdc;
   --pip: #8c1c24;
   --doubt: #9c1f29;
-  --deco: 'Limelight', 'Josefin Sans', serif;
+  --deco: 'Cinzel', Georgia, serif;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -24,13 +24,13 @@
   padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
   color: var(--ink);
   background: #0c0806;
-  font-family: 'Josefin Sans', var(--font-sans, system-ui), sans-serif;
+  font-family: var(--font-ui, system-ui), sans-serif;
 }
 
 /* ---- top bar ------------------------------------------------------------------------- */
 .rp-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px; z-index: 3; border-bottom: 1px solid rgba(214, 176, 92, 0.35); background: linear-gradient(#140d07, #0c0806); }
 .rp-bar__title { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.rp-bar__name { font-family: var(--deco); font-size: 22px; letter-spacing: 4px; color: var(--brass); }
+.rp-bar__name { font-family: var(--deco); font-weight: 700; font-size: 21px; letter-spacing: 3px; color: var(--brass); }
 .rp-bar__chip { font-size: 12px; letter-spacing: 1.5px; color: var(--ink-2); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .rp-bar__side { display: flex; gap: 2px; }
 .rp-icon { color: var(--ink-2); }
@@ -40,11 +40,6 @@
 .rp-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .rp-stage { position: relative; flex: 1; min-height: 220px; }
 .rp-canvas { position: absolute !important; inset: 0; touch-action: none; }
-@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
-  .rp-main { flex-direction: row; }
-  .rp-panel { width: 390px; flex: none; max-height: none; border-top: none !important; border-left: 2px solid var(--brass); overflow-y: auto; }
-}
-
 /* ---- seat labels (drei Html over the cups) ---------------------------------------------- */
 .rp-labels { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
 .rp-anchor { position: absolute; left: 0; top: 0; opacity: 0; will-change: transform; }
@@ -69,7 +64,7 @@
   animation: rp-pop 0.32s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 .rp-bubble.is-top { background: var(--brass-hi); outline: 2px solid var(--brass); }
-.rp-bubble--shout { top: auto; bottom: calc(100% + 4px); background: var(--doubt); color: var(--brass-hi); font-family: var(--deco); font-weight: 400; font-size: 16px; letter-spacing: 1px; }
+.rp-bubble--shout { top: auto; bottom: calc(100% + 4px); background: var(--doubt); color: var(--brass-hi); font-family: var(--deco); font-weight: 700; font-size: 14px; letter-spacing: 0.5px; }
 .rp-mark { position: absolute; right: -10px; top: -12px; padding: 1px 6px; background: var(--doubt); color: #fff; font-weight: 700; font-size: 12px; animation: rp-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .rp-mark.is-gain { background: #2f7d55; }
 @keyframes rp-pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } }
@@ -91,12 +86,12 @@
   position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 2; max-width: calc(100% - 24px);
   padding: 4px 12px; border: 1px solid var(--brass); background: rgba(20, 12, 6, 0.86); font-size: 13px; text-align: center;
 }
-.rp-banner strong { font-family: var(--deco); font-weight: 400; color: var(--brass-hi); letter-spacing: 1px; }
+.rp-banner strong { font-family: var(--deco); font-weight: 700; color: var(--brass-hi); letter-spacing: 0.5px; }
 .rp-count {
   position: absolute; top: 10px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 8px;
   padding: 4px 12px; border: 1px solid var(--brass); background: rgba(20, 12, 6, 0.86);
 }
-.rp-count__n { font-family: var(--deco); font-size: 34px; line-height: 1; color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.rp-count__n { font-family: var(--deco); font-weight: 700; font-size: 32px; line-height: 1; color: var(--brass-hi); font-variant-numeric: tabular-nums; }
 .rp-count__face .rp-pips { --s: 26px; }
 .rp-count__of { font-size: 13px; color: var(--ink-2); letter-spacing: 0.5px; }
 
@@ -132,7 +127,7 @@
 .rp-step:active:not(:disabled) { transform: scale(0.94); }
 .rp-step:disabled { opacity: 0.3; cursor: default; }
 @media (hover: hover) and (pointer: fine) { .rp-step:hover:not(:disabled) { background: rgba(214, 176, 92, 0.15); } }
-.rp-stepper__n { min-width: 48px; text-align: center; font-family: var(--deco); font-size: 38px; color: var(--brass-hi); font-variant-numeric: tabular-nums; }
+.rp-stepper__n { min-width: 48px; text-align: center; font-family: var(--deco); font-weight: 700; font-size: 34px; color: var(--brass-hi); font-variant-numeric: tabular-nums; }
 .rp-faces { flex: 1; min-width: 240px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
 .rp-face {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 52px;
@@ -153,7 +148,7 @@
 .rp-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 16px;
   border: 1px solid var(--brass); background: transparent; color: var(--brass); cursor: pointer;
-  font-family: var(--deco); font-size: 19px; letter-spacing: 1.5px; transition: transform 0.1s, filter 0.15s, opacity 0.15s;
+  font-family: var(--deco); font-weight: 700; font-size: 18px; letter-spacing: 0.5px; transition: transform 0.1s, filter 0.15s, opacity 0.15s;
 }
 .rp-btn .rp-pips { --s: 22px; }
 .rp-btn:active:not(:disabled) { transform: scale(0.97); }
@@ -175,8 +170,8 @@
 .rp-verdict__body { display: flex; flex-direction: column; gap: 10px; }
 .rp-verdict__line { font-size: 18px; font-weight: 700; color: var(--brass-hi); line-height: 1.3; }
 .rp-verdict__note { font-size: 13px; color: var(--ink-2); }
-.rp-verdict__note strong { font-family: var(--deco); font-weight: 400; color: var(--brass); letter-spacing: 1px; }
-.rp-verdict__win { font-family: var(--deco); font-size: 24px; color: var(--brass-hi); letter-spacing: 1px; }
+.rp-verdict__note strong { font-family: var(--deco); font-weight: 700; color: var(--brass); letter-spacing: 0.5px; }
+.rp-verdict__win { font-family: var(--deco); font-weight: 700; font-size: 22px; color: var(--brass-hi); letter-spacing: 1px; }
 .rp-verdict__wait, .rp-verdict__counting { font-size: 14px; color: var(--ink-3); }
 
 /* ---- timer ------------------------------------------------------------------------------- */
@@ -187,8 +182,27 @@
 /* ---- pause ------------------------------------------------------------------------------- */
 .rp-paused { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(8, 5, 3, 0.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .rp-paused__card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 32px; border: 1px solid var(--brass); background: var(--wood); color: var(--ink); text-align: center; }
-.rp-paused__card strong { font-family: var(--deco); font-weight: 400; font-size: 26px; color: var(--brass-hi); letter-spacing: 2px; }
+.rp-paused__card strong { font-family: var(--deco); font-weight: 700; font-size: 24px; color: var(--brass-hi); letter-spacing: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
   .rp-bubble, .rp-mark { animation: none; }
+}
+
+/* Wide screens: the panel stays at the bottom, in three columns, so the table keeps its height. */
+@media (min-width: 880px) {
+  .rp-panel {
+    display: grid; grid-template-columns: minmax(220px, 1fr) minmax(360px, 1.5fr) minmax(220px, 1fr);
+    grid-template-areas: 'head pick actions' 'hint pick actions' 'hist hist hist';
+    align-items: center; column-gap: 24px; row-gap: 8px;
+    padding-inline: max(20px, calc((100% - 1180px) / 2));
+  }
+  .rp-panel__head { grid-area: head; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .rp-pick { grid-area: pick; flex-wrap: nowrap; }
+  .rp-hint { grid-area: hint; align-self: start; }
+  .rp-actions { grid-area: actions; }
+  .rp-history { grid-area: hist; }
+  .rp-panel__spectator, .rp-verdict { grid-column: 1 / -1; }
+  .rp-verdict { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 24px; }
+  .rp-verdict__body { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+  .rp-verdict .rp-btn { min-width: 260px; }
 }

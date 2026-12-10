@@ -339,7 +339,7 @@ function Table() {
         <meshStandardMaterial color="#24130a" roughness={0.6} />
       </mesh>
       <mesh position={[0, -2.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[14, 48]} />
+        <circleGeometry args={[60, 48]} />
         <meshStandardMaterial color="#1a0f08" roughness={0.9} />
       </mesh>
     </group>
@@ -478,9 +478,11 @@ function Projector({ order, players, mode }) {
       if (k < 0) { el.style.opacity = '0'; continue; }
       const { position: [x, , z], rotation } = seatPose(k, order.length);
       const out = players[el.dataset.seat]?.out;
-      const y = out ? 0.3 : mode === 'reveal' ? 2.45 : 1.15;
+      const y = out ? 0.3 : mode === 'reveal' ? 2.2 : 1.15;
       v.set(x + 0.15 * Math.sin(rotation), y, z + 0.15 * Math.cos(rotation)).project(camera);
-      el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px) translate(-50%, -100%)`;
+      // Never above the top of the table's box: a far label slides down onto its cup instead.
+      const top = Math.max(((1 - v.y) / 2) * size.height, el.offsetHeight + 6);
+      el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${top}px) translate(-50%, -100%)`;
       el.style.opacity = v.z < 1 ? '1' : '0';
     }
   });

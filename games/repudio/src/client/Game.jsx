@@ -405,7 +405,8 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
 function Verdict({ result, shown, nameOf, verb, finished, winnerId, ready, waiting, canReady, onReady, onNext, busy }) {
   const { bid, actual, kind, callerId, loserId, winnerId: gainer, eliminatedId, nextPalifico } = result;
   const caller = nameOf(callerId);
-  const bidder = nameOf(bid.playerId);
+  // Inside a sentence, "vous" takes no capital.
+  const bidder = nameOf(bid.playerId) === 'Vous' ? 'vous' : nameOf(bid.playerId);
   const what = `${bidWords(bid)}${result.wild && bid.face !== 1 ? ' (as compris)' : ''}`;
   const head = kind === 'dudo'
     ? `${caller} ${verb(callerId, 'doutez', 'doute')} des ${what} de ${bidder}.`
