@@ -37,6 +37,7 @@ export function errorMessage(code, details) {
 }
 
 export function formatTurnSeconds(s) {
+  if (!s) return '∞'; // no time limit (short: it sits in a segmented control)
   if (s < 60) return `${s} s`;
   const m = Math.floor(s / 60);
   const r = s % 60;

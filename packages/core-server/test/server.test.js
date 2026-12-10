@@ -120,10 +120,10 @@ async function connect(token) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function startedScrabble() {
+async function startedScrabble({ turnSeconds = 60 } = {}) {
   const host = await connect();
   const guest = await connect();
-  const { room } = await host.call('room:create', { gameId: 'scrabble', settings: { lang: 'EN', turnSeconds: 60 } });
+  const { room } = await host.call('room:create', { gameId: 'scrabble', settings: { lang: 'EN', turnSeconds } });
   assert.equal((await guest.call('room:join', { roomId: room.id.toLowerCase() })).ok, true);
   assert.equal((await host.call('room:start', { roomId: room.id })).ok, true);
   const hostState = (await host.call('room:sync', { roomId: room.id })).room;
@@ -230,6 +230,28 @@ test("an absent player's turn is played automatically after a short delay", asyn
   assert.equal(after.game.currentPlayerId, present.session.playerId);
   assert.ok(after.turn.endsAt > after.serverNow);
   present.close();
+});
+
+test('with no time limit there is no clock, and the game waits for an absent player', async () => {
+  const { host, guest, roomId, hostState } = await startedScrabble({ turnSeconds: 0 });
+  assert.equal(hostState.settings.turnSeconds, 0);
+  assert.equal(hostState.turn.endsAt, null);
+  assert.equal(hostState.turn.durationMs, null);
+  assert.equal(hostState.game.turnEndsAt, null);
+  const first = hostState.game.currentPlayerId;
+  const [absent, present] = first === host.session.playerId ? [host, guest] : [guest, host];
+  absent.close();
+  await wait(300); // longer than awayTurnMs: nothing is auto-played
+  let s = (await present.call('room:sync', { roomId })).room;
+  assert.equal(s.game.turnNumber, hostState.game.turnNumber, 'the absent player keeps their turn');
+  assert.equal(s.turn.endsAt, null);
+  const back = await connect(absent.session.token);
+  await back.call('room:join', { roomId });
+  assert.equal((await back.call('game:action', { roomId, action: { type: 'pass' } })).ok, true);
+  s = (await present.call('room:sync', { roomId })).room;
+  assert.equal(s.game.currentPlayerId, present.session.playerId);
+  assert.equal(s.turn.endsAt, null, 'the next turn has no clock either');
+  back.close(); present.close();
 });
 
 test('a pause that waits for players ends when they are ready, and does not wait for the absent', async () => {

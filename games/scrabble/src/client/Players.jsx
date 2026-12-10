@@ -108,7 +108,7 @@ export default function Players({ room, me, compact }) {
               {!compact && (
                 <span className="player__sub">
                   {active ? (
-                    <span className={`player__clock tabular ${urgent ? 'is-urgent' : ''}`}>{game.paused ? 'En pause' : formatClock(remaining)}</span>
+                    <span className={`player__clock tabular ${urgent ? 'is-urgent' : ''}`}>{game.paused ? 'En pause' : game.status === 'playing' && game.turnDurationMs == null ? 'Sans limite' : formatClock(remaining)}</span>
                   ) : p?.connected === false ? 'Absent' : `${gp.rackCount} lettres`}
                 </span>
               )}

@@ -54,7 +54,7 @@ export default function TurnStrip({ game, myTurn, nameOf, avatarName, zoom, onZo
       </div>
       {game.status === 'playing' && (
         <span className={`turn-strip__clock tabular ${urgent ? 'is-urgent' : ''}`}>
-          {game.paused ? '⏸' : formatClock(remaining)}
+          {game.paused ? '⏸' : game.turnDurationMs == null ? <span aria-label="Temps illimité" title="Temps illimité">∞</span> : formatClock(remaining)}
         </span>
       )}
       {!wide && <IconButton icon={zoom > 1 ? 'zoomOut' : 'zoomIn'} label={zoom > 1 ? 'Dézoomer' : 'Zoomer'} onClick={onZoom} />}
