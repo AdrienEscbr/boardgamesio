@@ -479,7 +479,7 @@ export default function Scene({ order, players, myDice, mode, rollStart, revealS
       <Lamp />
       <Table />
       <Kit order={order} players={players} myDice={myDice} mode={mode} rollStart={rollStart} revealStart={revealStart} result={result} focus={focus} round={round} peek={peek} onPeek={onPeek} invite={invite} />
-      <Projector order={order} players={players} mode={mode} peek={peek} />
+      <Projector order={order} players={players} mode={mode} />
     </Canvas>
   );
 }
@@ -516,7 +516,7 @@ function Kit({ order, players, myDice, mode, rollStart, revealStart, result, foc
 }
 
 /** Moves each seat label (`.rp-anchor[data-seat=id]`) over its cup. */
-function Projector({ order, players, mode, peek }) {
+function Projector({ order, players, mode }) {
   const { camera, size, gl } = useThree();
   const v = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
@@ -527,13 +527,8 @@ function Projector({ order, players, mode, peek }) {
       if (k < 0) { el.style.opacity = '0'; continue; }
       const { position: [x, , z], rotation } = seatPose(k, order.length);
       const out = players[el.dataset.seat]?.out;
-      if (k === 0) {
-        // Mine: over my dice, or over my cup lying on my right.
-        v.set(0, peek ? 0.55 : 1.25, z).project(camera);
-      } else {
-        const y = out ? 0.3 : mode === 'reveal' ? 2.2 : 1.15;
-        v.set(x + 0.15 * Math.sin(rotation), y, z + 0.15 * Math.cos(rotation)).project(camera);
-      }
+      const y = out ? 0.3 : mode === 'reveal' ? 2.2 : 1.15;
+      v.set(x + 0.15 * Math.sin(rotation), y, z + 0.15 * Math.cos(rotation)).project(camera);
       // Never above the top of the table's box: a far label slides down onto its cup instead.
       // and never past the sides (room kept for the marks that stick out of a label).
       const top = Math.max(((1 - v.y) / 2) * size.height, el.offsetHeight + 6);

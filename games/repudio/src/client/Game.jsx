@@ -254,17 +254,10 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
     );
   }
 
-  if (meP && mySeat >= 0 && v.phase === 'bid' && !rolling && !readOnly) {
-    const hint = !peek && !peeked ? 'Touchez votre gobelet pour voir vos dés' : null;
-    if (myTurn || hint) {
-      labels[me] = (
-        <div className="rp-me">
-          {myTurn && <span className="rp-me__turn">{v.bid ? 'À vous' : 'À vous d’ouvrir'}</span>}
-          {hint && <span className="rp-me__hint">{hint}</span>}
-        </div>
-      );
-    }
-  }
+  // Mine is not projected over the table (it hid my dice): it sits on the edge, just above the panel.
+  const meHint = meP && mySeat >= 0 && v.phase === 'bid' && !rolling && !readOnly && !peek && !peeked
+    ? 'Touchez votre gobelet pour voir vos dés' : null;
+  const meTurn = meP && mySeat >= 0 && v.phase === 'bid' && !rolling && !readOnly && myTurn;
 
   // ---- what the panel says ----------------------------------------------------------------
   const verb = (id, you, other) => (isYou(id) ? you : other);
@@ -310,9 +303,15 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
               {v.bids.slice(-5).map((b, i, a) => <li key={v.bids.length - a.length + i}>{nameOf(b.playerId)} <strong>{b.count}×</strong><Pips face={b.face} /></li>)}
             </ol>
           )}
+          {(meTurn || meHint) && (
+            <div className="rp-me">
+              {meTurn && <span className="rp-me__turn">{v.bid ? 'À vous' : 'À vous d’ouvrir'}</span>}
+              {meHint && <span className="rp-me__hint">{meHint}</span>}
+            </div>
+          )}
           {canPeek && (
-            <button type="button" className="rp-peek" onClick={togglePeek} aria-pressed={peek}>
-              <Icon name="eye" size={18} /> {peek ? 'Cacher mes dés' : 'Voir mes dés'}
+            <button type="button" className="rp-peek" onClick={togglePeek} aria-pressed={peek} aria-label={peek ? 'Cacher mes dés' : 'Voir mes dés'}>
+              <Icon name="eye" size={18} /> <span className="rp-peek__text">{peek ? 'Cacher mes dés' : 'Voir mes dés'}</span>
             </button>
           )}
           {v.palifico && v.phase === 'bid' && (
