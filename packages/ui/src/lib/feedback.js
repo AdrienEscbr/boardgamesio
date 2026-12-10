@@ -111,11 +111,11 @@ const SOUNDS = {
   rally: (ac) => [392, 523, 659, 784].forEach((f, i) => tone(ac, { freq: f, at: i * 0.09, dur: i === 3 ? 0.4 : 0.12, gain: 0.06, type: 'square' })),
   rubble: (ac) => { for (let i = 0; i < 4; i++) click(ac, { at: i * 0.05, freq: 700 + i * 260, gain: 0.14, dur: 0.03 }); noise(ac, { freq: 600, dur: 0.3, gain: 0.12 }); },
   chip: (ac, at = 0) => { click(ac, { at, freq: 3600, gain: 0.14, dur: 0.02 }); click(ac, { at: at + 0.045, freq: 2900, gain: 0.08, dur: 0.018 }); tone(ac, { at, freq: 2100, slideTo: 1800, dur: 0.05, gain: 0.025 }); },
-  // RepudIO, a hushed 1925 den: felt, leather and wood. Low, filtered, quiet; no bright clicks.
-  denRattle: (ac, at = 0) => { for (let i = 0; i < 7; i++) click(ac, { at: at + i * 0.06 + (i % 3) * 0.014, freq: 650 + ((i * 7) % 5) * 140, gain: 0.04, dur: 0.03 }); noise(ac, { at, freq: 450, dur: 0.45, gain: 0.025 }); },
-  denSet: (ac, at = 0) => { noise(ac, { at, freq: 160, dur: 0.14, gain: 0.14 }); tone(ac, { at, freq: 95, slideTo: 62, dur: 0.16, gain: 0.05 }); },
-  denPeek: (ac) => { noise(ac, { freq: 700, dur: 0.2, gain: 0.035 }); tone(ac, { at: 0.06, freq: 150, slideTo: 110, dur: 0.08, gain: 0.03 }); },
-  denLift: (ac) => noise(ac, { freq: 600, dur: 0.35, gain: 0.04 }),
+  // RepudIO, a hushed 1925 den: felt, leather and wood. Low, quiet; no bright clicks, no noise bursts.
+  denRattle: (ac, at = 0) => { for (let i = 0; i < 7; i++) click(ac, { at: at + i * 0.06 + (i % 3) * 0.014, freq: 650 + ((i * 7) % 5) * 140, gain: 0.04, dur: 0.03 }); },
+  denSet: (ac, at = 0) => { click(ac, { at, freq: 520, gain: 0.05, dur: 0.03 }); tone(ac, { at, freq: 110, slideTo: 72, dur: 0.14, gain: 0.05 }); },
+  denPeek: (ac) => { click(ac, { freq: 800, gain: 0.03, dur: 0.025 }); tone(ac, { at: 0.04, freq: 160, slideTo: 120, dur: 0.08, gain: 0.03 }); },
+  denLift: (ac) => tone(ac, { freq: 140, slideTo: 190, dur: 0.25, gain: 0.025 }),
   denCount: (ac, at = 0) => { tone(ac, { at, freq: 784, dur: 0.16, gain: 0.03 }); tone(ac, { at, freq: 1568, dur: 0.08, gain: 0.006 }); },
   denChip: (ac, at = 0) => { click(ac, { at, freq: 1100, gain: 0.05, dur: 0.025 }); tone(ac, { at, freq: 440, slideTo: 392, dur: 0.07, gain: 0.025 }); },
   denTurn: (ac) => { tone(ac, { freq: 523, dur: 0.35, gain: 0.03 }); tone(ac, { freq: 784, at: 0.14, dur: 0.45, gain: 0.025 }); },
@@ -123,8 +123,8 @@ const SOUNDS = {
   denPick: (ac) => { click(ac, { freq: 1400, gain: 0.03, dur: 0.018 }); tone(ac, { freq: 659, dur: 0.06, gain: 0.015 }); },
   denError: (ac) => tone(ac, { freq: 233, slideTo: 196, dur: 0.18, gain: 0.04, type: 'triangle' }),
   denGain: (ac) => [523, 659, 784].forEach((f, i) => tone(ac, { freq: f, at: i * 0.09, dur: 0.4, gain: 0.03, type: 'triangle' })),
-  denLose: (ac) => { tone(ac, { freq: 196, slideTo: 147, dur: 0.55, gain: 0.05, type: 'triangle' }); noise(ac, { freq: 160, dur: 0.12, gain: 0.08 }); },
-  denOther: (ac) => { tone(ac, { freq: 330, slideTo: 294, dur: 0.3, gain: 0.025, type: 'triangle' }); noise(ac, { freq: 160, dur: 0.1, gain: 0.05 }); },
+  denLose: (ac) => tone(ac, { freq: 196, slideTo: 147, dur: 0.55, gain: 0.05, type: 'triangle' }),
+  denOther: (ac) => tone(ac, { freq: 330, slideTo: 294, dur: 0.3, gain: 0.025, type: 'triangle' }),
   denOut: (ac) => tone(ac, { freq: 220, slideTo: 110, dur: 1.1, gain: 0.04, type: 'triangle' }),
 };
 
