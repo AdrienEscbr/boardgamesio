@@ -16,6 +16,7 @@ const BlackjackShowcase = lazy(() => import('@bgio/blackjack/client/Showcase.jsx
 const UinioShowcase = lazy(() => import('@bgio/uinio/client/Showcase.jsx'));
 const DekouShowcase = lazy(() => import('@bgio/dekou/client/Showcase.jsx'));
 const CriminelShowcase = lazy(() => import('@bgio/criminel/client/Showcase.jsx'));
+const RepudioShowcase = lazy(() => import('@bgio/repudio/client/Showcase.jsx'));
 
 // HashRouter: GitHub Pages has no SPA fallback, so deep links (/#/room/ABCDE) must live in the hash.
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="dev/uinio" element={<Suspense fallback={null}><UinioShowcase /></Suspense>} />
           <Route path="dev/dekou" element={<Suspense fallback={null}><DekouShowcase /></Suspense>} />
           <Route path="dev/criminel" element={<Suspense fallback={null}><CriminelShowcase /></Suspense>} />
+          <Route path="dev/repudio" element={<Suspense fallback={null}><RepudioShowcase /></Suspense>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>

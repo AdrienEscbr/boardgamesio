@@ -111,6 +111,9 @@ const SOUNDS = {
   rally: (ac) => [392, 523, 659, 784].forEach((f, i) => tone(ac, { freq: f, at: i * 0.09, dur: i === 3 ? 0.4 : 0.12, gain: 0.06, type: 'square' })),
   rubble: (ac) => { for (let i = 0; i < 4; i++) click(ac, { at: i * 0.05, freq: 700 + i * 260, gain: 0.14, dur: 0.03 }); noise(ac, { freq: 600, dur: 0.3, gain: 0.12 }); },
   chip: (ac, at = 0) => { click(ac, { at, freq: 3600, gain: 0.14, dur: 0.02 }); click(ac, { at: at + 0.045, freq: 2900, gain: 0.08, dur: 0.018 }); tone(ac, { at, freq: 2100, slideTo: 1800, dur: 0.05, gain: 0.025 }); },
+  // RepudIO: dice rattling in a leather cup, the cup slammed on the felt.
+  rattle: (ac, at = 0) => { for (let i = 0; i < 9; i++) click(ac, { at: at + i * 0.055 + (i % 3) * 0.012, freq: 1500 + ((i * 7) % 5) * 380, gain: 0.09, dur: 0.022 }); noise(ac, { at, freq: 900, type: 'bandpass', dur: 0.5, gain: 0.05, q: 1.2 }); },
+  slam: (ac, at = 0) => { noise(ac, { at, freq: 320, dur: 0.16, gain: 0.42 }); tone(ac, { at, freq: 120, slideTo: 55, dur: 0.14, gain: 0.14 }); click(ac, { at: at + 0.02, freq: 1900, gain: 0.08, dur: 0.02 }); },
 };
 
 export function sound(name, at) {

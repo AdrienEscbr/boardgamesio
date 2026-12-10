@@ -12,6 +12,8 @@
 import { FACES, PACO, bidError, countFace, minCount } from './game.js';
 
 const NOISE = { easy: 0.35, normal: 0.06, hard: 0.03 };
+// An opening bid should hold at least this often.
+const OPEN_BAR = { easy: 0.75, normal: 0.85, hard: 0.85 };
 
 /** P(X >= k) for X ~ Binomial(n, p). */
 export function atLeast(n, k, p) {
@@ -105,8 +107,18 @@ export function decide(view, level = 'normal', rng = Math.random) {
   }
 
   if (!view.bid) {
-    if (best) return { type: 'bid', count: best.count, face: best.face };
-    return { type: 'bid', count: 1, face: 2 };
+    // Opening: on the face it holds most, as high as the odds comfortably allow.
+    const faces = view.palifico ? FACES : FACES.filter((f) => f !== PACO);
+    let face = faces[0];
+    let held = -1;
+    for (const f of faces) {
+      const n = countFace([view.dice], f, { wild: !view.palifico }) + rng() * 0.5;
+      if (n > held) { held = n; face = f; }
+    }
+    const bar = OPEN_BAR[level] ?? OPEN_BAR.normal;
+    let count = 1;
+    while (count < view.totalDice && chanceAtLeast(view, count + 1, face, ctx) >= bar + jitter()) count += 1;
+    return { type: 'bid', count, face };
   }
 
   const holds = chanceAtLeast(view, view.bid.count, view.bid.face, ctx);
