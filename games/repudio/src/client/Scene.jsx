@@ -242,7 +242,9 @@ const POSE = {
   // Lifted above the dice and tipped back, as a hand shows what was under it.
   up: { p: [0, 1.3, 0.35], r: [0.45, 0, 0] },
   // Mine lies on my right, opening towards my dice, so it never hides them.
-  mine: { p: [1.22, 0.57, -0.05], r: [0, 0, -Math.PI / 2] },
+  // Tipped 0.1 rad more so that it rests on both brass bands (the cup is tapered), its lowest
+  // point (band radius × CUP = 0.61) just above the felt.
+  mine: { p: [1.22, 0.615, -0.05], r: [0, 0, -Math.PI / 2 - 0.1024] },
 };
 const quatOf = (r) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...r));
 const POSE_Q = Object.fromEntries(Object.entries(POSE).map(([k, v]) => [k, quatOf(v.r)]));
