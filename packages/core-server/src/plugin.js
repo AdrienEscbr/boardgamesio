@@ -6,7 +6,7 @@
  * @property {string} name                     Display name.
  * @property {number} minPlayers
  * @property {number} maxPlayers               Hard limit; settings.maxPlayers may be lower.
- * @property {object} defaultSettings          Must contain `maxPlayers` and `turnSeconds`.
+ * @property {object} defaultSettings          Must contain `maxPlayers` and `turnSeconds` (0 = no time limit).
  * @property {(base: object, patch: object, ctx: { memberCount: number }) => object} sanitizeSettings
  *           Returns validated settings; throws GameError('INVALID_SETTINGS') otherwise.
  * @property {(opts: { playerIds: string[], botIds: string[], settings: object, rng: () => number, now: number }) => object} createGame

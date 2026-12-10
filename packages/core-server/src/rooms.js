@@ -371,8 +371,10 @@ export class RoomManager {
 
     const now = this.now();
     if (room.turn?.key !== pending.key) {
-      const durationMs = pending.autoMs ?? pending.durationMs ?? room.settings.turnSeconds * 1000;
-      room.turn = { key: pending.key, playerId: pending.playerId ?? null, startedAt: now, durationMs, endsAt: now + durationMs };
+      // A turn of 0 s (`turnSeconds: 0`) has no time limit: no clock, the game waits for the player.
+      const ms = pending.autoMs ?? pending.durationMs ?? room.settings.turnSeconds * 1000;
+      const durationMs = pending.autoMs != null || ms > 0 ? ms : null;
+      room.turn = { key: pending.key, playerId: pending.playerId ?? null, startedAt: now, durationMs, endsAt: durationMs == null ? null : now + durationMs };
       room.awayDeadline = null;
     }
     const turn = room.turn;
@@ -382,7 +384,7 @@ export class RoomManager {
     if (room.paused) {
       room.paused = false;
       turn.startedAt = now;
-      turn.endsAt = now + turn.durationMs;
+      turn.endsAt = turn.durationMs == null ? null : now + turn.durationMs;
     }
 
     const key = turn.key;
@@ -422,6 +424,9 @@ export class RoomManager {
       }, delay);
       return;
     }
+
+    // No time limit: wait for the player, even while they are away (a phone gone to sleep).
+    if (turn.endsAt == null) return;
 
     let deadline = turn.endsAt;
     if (!this.isPresent(room, actor)) {

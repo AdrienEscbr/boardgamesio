@@ -4,7 +4,7 @@ import {
 } from '../engine/index.js';
 import { getLexicon, isWord } from './dictionary.js';
 
-export const TURN_SECONDS_OPTIONS = [60, 90, 120, 180, 300];
+export const TURN_SECONDS_OPTIONS = [60, 90, 120, 180, 300, 0]; // 0 = no time limit
 
 function sanitizeSettings(base, patch = {}, { memberCount = 1 } = {}) {
   const next = { ...base };
