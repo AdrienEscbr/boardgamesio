@@ -67,10 +67,23 @@
 .rp-bubble.is-top { background: var(--brass-hi); outline: 2px solid var(--brass); }
 .rp-bubble--shout { top: auto; bottom: calc(100% + 4px); background: var(--doubt); color: var(--brass-hi); font-family: var(--deco); font-weight: 700; font-size: 14px; letter-spacing: 0.5px; }
 /* Bottom corner: the top belongs to the shout, and no bid bubble hangs below during a reveal. */
-.rp-mark { position: absolute; right: -10px; bottom: -12px; padding: 1px 6px; background: var(--doubt); color: #fff; font-weight: 700; font-size: 12px; animation: rp-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1); }
-.rp-mark.is-gain { background: #2f7d55; }
+/* A gaming chip: red for a die lost, green for a die won back; brass notches round the edge. */
+.rp-mark {
+  --chip: #8e1d27; --chip-dark: #4a0c12;
+  position: absolute; right: -16px; bottom: -16px; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; box-sizing: border-box;
+  font-weight: 800; font-size: 13px; color: var(--brass-hi); letter-spacing: 0; /* platform font: Cinzel's 1 reads as an I */
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
+  background:
+    radial-gradient(circle, var(--chip) 0 52%, var(--brass) 53% 57%, transparent 58%),
+    repeating-conic-gradient(var(--ivory) 0 12deg, var(--chip) 12deg 30deg);
+  border: 2px solid var(--chip-dark);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  animation: rp-chip 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.rp-mark.is-gain { --chip: #23654a; --chip-dark: #0f3526; }
+@keyframes rp-chip { from { transform: translateY(-14px) rotate(-160deg) scale(0.6); opacity: 0; } }
 @keyframes rp-pop { from { transform: translateX(-50%) scale(0.6); opacity: 0; } }
-.rp-mark { animation-name: rp-pop-plain; }
 @keyframes rp-pop-plain { from { transform: scale(0.5); opacity: 0; } }
 
 /* ---- flat dice ------------------------------------------------------------------------- */

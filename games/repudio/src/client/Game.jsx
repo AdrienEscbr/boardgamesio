@@ -249,7 +249,7 @@ export default function Game({ room, readOnly = false, onExitBoard, local }) {
         </div>
         {b && <div className={`rp-bubble${top ? ' is-top' : ''}`}>{b.count} × <Pips face={b.face} /></div>}
         {shout && <div className="rp-bubble rp-bubble--shout">{shout}</div>}
-        {mark && <div className={`rp-mark ${mark.startsWith('+') ? 'is-gain' : ''}`}>{mark}</div>}
+        {mark && <div className={`rp-mark ${mark.startsWith('+') ? 'is-gain' : ''}`} role="img" aria-label={mark}>{mark.split(' ')[0]}</div>}
       </div>
     );
   }
