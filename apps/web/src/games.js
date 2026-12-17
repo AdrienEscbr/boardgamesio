@@ -13,8 +13,9 @@ import uinio from '@bgio/uinio/client';
 import dekou from '@bgio/dekou/client';
 import criminel from '@bgio/criminel/client';
 import repudio from '@bgio/repudio/client';
+import presidio from '@bgio/presidio/client';
 
-export const GAMES = [scrabble, tarot, naval, p4, poker, planchettes, dutch, cactus, mind, blackjack, uinio, dekou, criminel, repudio];
+export const GAMES = [scrabble, tarot, naval, p4, poker, planchettes, dutch, cactus, mind, blackjack, uinio, dekou, criminel, repudio, presidio];
 
 /** Announced on the home page, not playable yet. */
 export const UPCOMING = [];

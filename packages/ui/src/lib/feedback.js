@@ -126,6 +126,22 @@ const SOUNDS = {
   denLose: (ac) => tone(ac, { freq: 196, slideTo: 147, dur: 0.55, gain: 0.05, type: 'triangle' }),
   denOther: (ac) => tone(ac, { freq: 330, slideTo: 294, dur: 0.3, gain: 0.025, type: 'triangle' }),
   denOut: (ac) => tone(ac, { freq: 220, slideTo: 110, dur: 1.1, gain: 0.04, type: 'triangle' }),
+  // PresidIO, a carpeted palace: cards on velvet, wax, a small bell. Soft, no noise bursts.
+  palCard: (ac, at = 0) => { click(ac, { at, freq: 900, gain: 0.06, dur: 0.03 }); tone(ac, { at, freq: 150, slideTo: 100, dur: 0.07, gain: 0.04 }); },
+  palDeal: (ac) => { for (let i = 0; i < 12; i++) click(ac, { at: i * 0.085, freq: 1000 + (i % 3) * 160, gain: 0.035, dur: 0.022 }); },
+  palPick: (ac) => { click(ac, { freq: 1500, gain: 0.03, dur: 0.016 }); tone(ac, { freq: 698, dur: 0.05, gain: 0.012 }); },
+  palPass: (ac) => tone(ac, { freq: 294, slideTo: 262, dur: 0.12, gain: 0.025, type: 'triangle' }),
+  palSkip: (ac, at = 0) => { tone(ac, { at, freq: 120, slideTo: 80, dur: 0.14, gain: 0.07 }); tone(ac, { at: at + 0.02, freq: 466, slideTo: 349, dur: 0.22, gain: 0.03, type: 'triangle' }); },
+  palSweep: (ac, at = 0) => { for (let i = 0; i < 4; i++) click(ac, { at: at + i * 0.05, freq: 800 - i * 90, gain: 0.04, dur: 0.03 }); tone(ac, { at: at + 0.3, freq: 130, slideTo: 90, dur: 0.1, gain: 0.04 }); },
+  palTurn: (ac) => { tone(ac, { freq: 587, dur: 0.3, gain: 0.03 }); tone(ac, { freq: 880, at: 0.12, dur: 0.45, gain: 0.025 }); },
+  palError: (ac) => tone(ac, { freq: 233, slideTo: 196, dur: 0.18, gain: 0.04, type: 'triangle' }),
+  palOut: (ac, at = 0) => [587, 740, 880].forEach((f, i) => tone(ac, { freq: f, at: at + i * 0.08, dur: 0.35, gain: 0.03, type: 'triangle' })),
+  palRise: (ac, at = 0) => [392, 523, 659, 784, 1047].forEach((f, i) => tone(ac, { freq: f, at: at + i * 0.1, dur: i === 4 ? 0.8 : 0.25, gain: 0.035, type: 'triangle' })),
+  palFour: (ac, at = 0) => [523, 659, 784, 1047].forEach((f, i) => tone(ac, { freq: f, at: at + i * 0.07, dur: 0.4, gain: 0.03, type: 'triangle' })),
+  palUnroll: (ac, at = 0) => { for (let i = 0; i < 6; i++) click(ac, { at: at + i * 0.07, freq: 700 + i * 70, gain: 0.025, dur: 0.035 }); },
+  palStamp: (ac, at = 0) => { tone(ac, { at, freq: 105, slideTo: 55, dur: 0.22, gain: 0.13 }); click(ac, { at, freq: 480, gain: 0.07, dur: 0.04 }); },
+  palSeat: (ac, at = 0) => { tone(ac, { at, freq: 140, slideTo: 90, dur: 0.1, gain: 0.04 }); click(ac, { at, freq: 620, gain: 0.03, dur: 0.025 }); },
+  palFall: (ac, at = 0) => [330, 294, 247, 196].forEach((f, i) => tone(ac, { freq: f, at: at + i * 0.15, dur: i === 3 ? 0.7 : 0.2, gain: 0.04, type: 'triangle' })),
 };
 
 export function sound(name, at) {
