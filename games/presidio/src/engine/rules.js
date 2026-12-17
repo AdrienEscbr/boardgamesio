@@ -1,7 +1,7 @@
 // The rules of a trick and of a round, as small pure functions: the game, the client and the
 // robots' simulations all use these.
 
-import { countRanks } from './cards.js';
+import { TWO, countRanks } from './cards.js';
 
 /** Ranks that may be played on `trick` ({ rank, size }, or null to lead), lowest first. */
 export function playableRanks(counts, trick) {
@@ -12,6 +12,19 @@ export function playableRanks(counts, trick) {
 
 /** Can this hand answer the trick (or lead)? */
 export const canAnswer = (hand, trick) => playableRanks(countRanks(hand), trick).length > 0;
+
+/** How many cards of `rank` the trick holds once `size` more are laid on `beat` (see `toBeat`). */
+export const sameAfter = (rank, size, beat) => (beat?.rank === rank ? beat.same : 0) + size;
+
+/**
+ * Do these cards end the trick at once? 'two' (option `twoCloses`), 'four' (option `fourCloses`:
+ * the four cards of a rank gathered in a trick played by one or by two), or null. Four cards
+ * laid together do not count: a higher four may still answer.
+ */
+export function closing(rank, size, beat, opts) {
+  if (opts.fourCloses && size <= 2 && sameAfter(rank, size, beat) === 4) return 'four';
+  return opts.twoCloses && rank === TWO ? 'two' : null;
+}
 
 /**
  * Who plays next, or -1 when the trick is over. Only the players still `live` (holding cards,

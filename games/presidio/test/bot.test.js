@@ -31,8 +31,8 @@ function run(game, { humans = [] } = {}) {
 
 test('robots always play legal moves, at every level and option, and every game ends', () => {
   for (const botLevel of ['easy', 'normal', 'hard']) {
-    for (let bits = 0; bits < 8; bits++) {
-      const settings = { botLevel, rounds: 3, skipEqual: !!(bits & 1), twoCloses: !!(bits & 2), noTwoFinish: !!(bits & 4) };
+    for (let bits = 0; bits < 16; bits++) {
+      const settings = { botLevel, rounds: 3, skipEqual: !!(bits & 1), twoCloses: !!(bits & 2), noTwoFinish: !!(bits & 4), fourCloses: !!(bits & 8) };
       for (const n of botLevel === 'hard' ? [4] : [3, 5, 8]) {
         const ids = Array.from({ length: n }, (_, i) => `R${i}`);
         const game = plugin.createGame({ playerIds: ids, botIds: ids, settings, rng });

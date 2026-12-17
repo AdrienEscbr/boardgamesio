@@ -9,7 +9,9 @@ const REVEAL_MS = 60_000;
 // The cards are dealt before the first decision of a round.
 const DEAL_MS = 1_800;
 // A finished trick stays on the table for a moment.
-const SWEEP_MS = 1_100;
+const SWEEP_MS = 1_300;
+// Four of a rank gathered: the table sees them come together first.
+const FOUR_SCALE = 1.8;
 
 function sanitizeSettings(base, patch = {}, { memberCount = 1 } = {}) {
   const next = { ...base };
@@ -23,6 +25,7 @@ function sanitizeSettings(base, patch = {}, { memberCount = 1 } = {}) {
   pick('botLevel', BOT_LEVELS);
   pick('skipEqual', [true, false]);
   pick('twoCloses', [true, false]);
+  pick('fourCloses', [true, false]);
   pick('noTwoFinish', [true, false]);
   pick('turnSeconds', TURN_SECONDS_OPTIONS);
   if (patch.maxPlayers !== undefined) {
@@ -41,7 +44,7 @@ export function createPresidioPlugin({ revealMs = REVEAL_MS, dealMs = DEAL_MS, s
     minPlayers: MIN_PLAYERS,
     maxPlayers: MAX_PLAYERS,
     defaultSettings: {
-      rounds: 5, botLevel: 'normal', skipEqual: true, twoCloses: true, noTwoFinish: true, turnSeconds: 20, maxPlayers: 4,
+      rounds: 5, botLevel: 'normal', skipEqual: true, twoCloses: true, fourCloses: true, noTwoFinish: true, turnSeconds: 20, maxPlayers: 4,
     },
     sanitizeSettings,
 
@@ -52,7 +55,7 @@ export function createPresidioPlugin({ revealMs = REVEAL_MS, dealMs = DEAL_MS, s
       if (game.status !== 'playing') return null;
       const { round, phase } = game;
       if (phase === 'deal') return { key: `r${round}-deal`, autoMs: dealMs };
-      if (phase === 'sweep') return { key: `r${round}-t${game.trickNumber}-sweep`, autoMs: sweepMs };
+      if (phase === 'sweep') return { key: `r${round}-t${game.trickNumber}-sweep`, autoMs: sweepMs * (game.closedBy === 'four' ? FOUR_SCALE : 1) };
       if (phase === 'reveal') {
         return { key: `r${round}-reveal`, autoMs: revealMs, waitFor: game.players.filter((p) => !p.ready).map((p) => p.id) };
       }

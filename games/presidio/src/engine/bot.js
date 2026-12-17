@@ -6,7 +6,7 @@
 //           everyone, and keeps the move that finishes best on average
 
 import { ACE, LOWEST, TWO, countRanks, createDeck, rankOf, shuffle } from './cards.js';
-import { leaderFrom, nextSeat, playableRanks } from './rules.js';
+import { closing, leaderFrom, nextSeat, playableRanks, sameAfter } from './rules.js';
 
 /** Random deals tried by the hard robot for each decision. */
 const SAMPLES = 120;
@@ -17,9 +17,9 @@ const CONFIDENCE = 1.5;
  * The normal robot's move, on counts by rank: `{ rank, size }`, or null to pass.
  * @param {number[]} counts  my cards, by rank
  * @param {number} total     how many I hold
- * @param {{ rank: number, size: number } | null} trick  what to beat
+ * @param {{ rank: number, size: number, same: number } | null} trick  what to beat
  * @param {number} threat    cards held by the opponent closest to the end
- * @param {{ skipEqual?: boolean, twoCloses?: boolean, noTwoFinish?: boolean }} opts
+ * @param {{ skipEqual?: boolean, twoCloses?: boolean, fourCloses?: boolean, noTwoFinish?: boolean }} opts
  */
 export function pick(counts, total, trick, threat, opts) {
   const twos = counts[TWO];
@@ -54,7 +54,8 @@ export function pick(counts, total, trick, threat, opts) {
     if (counts[r] > size) cost += r >= ACE ? 1 : late ? 3 : 8; // breaks a group
     if (r === TWO) cost += late || groups <= 3 ? 0 : 9;
     else if (r === ACE) cost += late || rank >= 11 ? 0 : 3;
-    if (r === rank && opts.skipEqual) cost -= 2;
+    if (closing(r, size, trick, opts) === 'four') cost -= 7; // takes the lead for sure
+    else if (r === rank && opts.skipEqual) cost -= 2;
     if (!best || cost < best.cost) best = { rank: r, cost };
   }
   return best && (late || best.cost <= 14) ? { rank: best.rank, size } : null;
@@ -71,9 +72,9 @@ function apply(s, move, me, opts) {
   if (move) {
     s.counts[seat][move.rank] -= move.size;
     s.left[seat] -= move.size;
-    closes = opts.twoCloses && move.rank === TWO;
+    closes = closing(move.rank, move.size, s.trick, opts) !== null;
     skip = opts.skipEqual && s.trick?.rank === move.rank;
-    s.trick = move;
+    s.trick = { ...move, same: sameAfter(move.rank, move.size, s.trick) };
     s.poser = seat;
     if (!s.left[seat]) {
       const fault = opts.noTwoFinish && move.rank === TWO;

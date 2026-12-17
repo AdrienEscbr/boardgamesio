@@ -6,7 +6,7 @@ import {
 import { createPresidioPlugin } from '../src/server/index.js';
 
 const IDS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-const VARIANTS = { skipEqual: true, twoCloses: true, noTwoFinish: true };
+const VARIANTS = { skipEqual: true, twoCloses: true, fourCloses: true, noTwoFinish: true };
 const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 const table = (n = 4, settings = {}) => createGame({ playerIds: IDS.slice(0, n), settings, rng: seeded(11) });
 const player = (game, id) => game.players.find((p) => p.id === id);
@@ -109,6 +109,46 @@ test('a two closes the trick at once, only with the option', () => {
   play(open, 'B', 'S15');
   play(open, 'C', 'H15');
   assert.equal(open.turn, 'A', 'without it, another two may answer');
+});
+
+test('the four cards of a rank close a trick played by one or by two, only with the option', () => {
+  const hands = { A: 'S13 H13 S3', B: 'D13 C13 S4', C: 'S14 H14 S5' };
+  const pairs = rig(table(3, VARIANTS), hands);
+  play(pairs, 'A', 'S13 H13');
+  play(pairs, 'B', 'D13 C13');
+  assert.equal(pairs.phase, 'sweep');
+  assert.equal(pairs.closedBy, 'four');
+  assert.equal(pairs.log.filter((e) => e.type === 'skip').length, 0, 'the trick is over: nobody is skipped');
+  advance(pairs);
+  assert.equal(pairs.turn, 'B', 'who closed it leads');
+  assert.equal(pairs.closedBy, null);
+
+  const singles = rig(table(3, { fourCloses: true }), { A: 'S9 H9 S3', B: 'D9 S4', C: 'C9 S5' });
+  play(singles, 'A', 'S9');
+  play(singles, 'B', 'D9');
+  play(singles, 'C', 'C9');
+  assert.equal(singles.phase, 'play');
+  assert.equal(viewFor(singles, 'A').toBeat.same, 3);
+  play(singles, 'A', 'H9');
+  assert.equal(singles.phase, 'sweep');
+
+  const plain = rig(table(3), hands);
+  play(plain, 'A', 'S13 H13');
+  play(plain, 'B', 'D13 C13');
+  assert.equal(plain.turn, 'C');
+  // Four cards at once: a higher four may still answer.
+  const four = rig(table(3, VARIANTS), { A: 'S9 H9 D9 C9 S3', B: 'S10 H10 D10 C10 S4', C: 'S5 S6' });
+  play(four, 'A', 'S9 H9 D9 C9');
+  assert.equal(four.turn, 'B');
+});
+
+test('closing with my last card: I am out, the next player leads', () => {
+  const game = rig(table(3, VARIANTS), { A: 'S9 H9 S3', B: 'D9 C9', C: 'S5 S6' });
+  play(game, 'A', 'S9 H9');
+  play(game, 'B', 'D9 C9');
+  assert.deepEqual(game.finished, ['B']);
+  advance(game);
+  assert.equal(game.turn, 'C');
 });
 
 test('finishing: the others may answer, then the next player leads; titles and points', () => {
