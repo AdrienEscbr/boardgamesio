@@ -1,0 +1,17 @@
+/* Home-page thumbnail (loaded with the home page, not with the table): night-blue velvet in a
+   gilt frame, two ivory cards fanned, the President's wax seal. */
+.pi-cover {
+  display: flex; align-items: center; height: 42px; width: max-content; padding: 0 9px 0 10px; box-sizing: border-box;
+  border-radius: 21px;
+  background: radial-gradient(ellipse at 50% 35%, #2f4796, #1c2c66 55%, #101a40);
+  box-shadow: 0 0 0 2px #5a2a14, 0 0 0 3.5px #d8b25a, 0 3px 6px rgba(0, 0, 0, 0.4), inset 0 2px 5px rgba(0, 0, 0, 0.45);
+}
+.pi-cover__card {
+  display: grid; justify-items: center; align-content: center; width: 21px; height: 30px; flex: none; border-radius: 3px;
+  font: 700 12px/1 'DM Serif Display', Georgia, serif; color: #b3202f;
+  background: linear-gradient(#fffaf0, #efe6d2); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(150, 120, 60, 0.35);
+  transform: rotate(-10deg);
+}
+.pi-cover__card i { font-style: normal; font-size: 11px; }
+.pi-cover__card.is-black { color: #1b2140; margin-left: -9px; transform: rotate(9deg) translateY(1px); }
+.pi-cover .pi-seal { margin-left: 6px; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)); }

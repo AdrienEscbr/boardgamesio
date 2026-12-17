@@ -1,6 +1,6 @@
 ---
 objective: "Ajouter PresidIO, le jeu de cartes du Président, de 3 à 8 joueurs, robots possibles, en plusieurs manches."
-status: in progress (étape 1 faite ; étape 2 : maquette en revue)
+status: in progress (étapes 1 et 2 faites ; étape 3 en revue)
 ---
 
 # Plan: PresidIO (Président)
@@ -64,7 +64,7 @@ Le palais présidentiel, **table en 3D** et **commandes en 2D** comme RepudIO (c
 | - | ----- | ------ |
 | 1 | Moteur + plugin + robots + tests + arène | `PresidIO : moteur, robots et plugin` |
 | 2 | Maquette jouable `/#/dev/presidio` | `PresidIO : maquette visuelle` |
-| 3 | Salon, résultats, couverture, règles, enregistrement dans `apps/server` et `apps/web`, test réseau, docs | `PresidIO : salon, résultats et mise en ligne` |
+| 3 | Salon (manches, niveau, quatre variantes), résultats, couverture, enregistrement dans `apps/server` et `apps/web`, test réseau, docs | `PresidIO : salon, résultats et mise en ligne` |
 
 ## Impact
 
