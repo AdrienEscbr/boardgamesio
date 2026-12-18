@@ -9,6 +9,10 @@ const STEP_MS = 170;
 const MOVE_MS = 500;
 // A card stays in front of the table long enough to be read.
 const CARD_MS = 2600;
+const DICE_MS = 1400; // the dice tumble before the pawn walks (client: Board.jsx, DICE_S)
+// A trade is not hurried, to answer or to put together: the clock of the turn stops (a long
+// limit remains, so an absent player does not hold the table: the platform shortens it for the away).
+const TRADE_MS = 5 * 60_000;
 // Robots take a little longer over what the table wants to follow.
 const BOT_THINK_MS = { buy: 1300, auction: 900, trade: 1600 };
 
@@ -35,7 +39,7 @@ function sanitizeSettings(base, patch = {}, { memberCount = 1 } = {}) {
 }
 
 /** Pauses are configurable so tests can run at full speed. */
-export function createMetropolioPlugin({ stepMs = STEP_MS, moveMs = MOVE_MS, cardMs = CARD_MS } = {}) {
+export function createMetropolioPlugin({ stepMs = STEP_MS, moveMs = MOVE_MS, cardMs = CARD_MS, diceMs = DICE_MS, tradeMs = TRADE_MS } = {}) {
   return {
     id: 'metropolio',
     name: 'MetropolIO',
@@ -52,11 +56,13 @@ export function createMetropolioPlugin({ stepMs = STEP_MS, moveMs = MOVE_MS, car
     pending(game) {
       if (game.status !== 'playing') return null;
       const key = `s${game.seq}`;
-      if (game.phase === 'moving') return { key, autoMs: moveMs + stepMs * game.move.steps };
+      if (game.phase === 'moving') return { key, autoMs: (game.move.dice ? diceMs : 0) + moveMs + stepMs * game.move.steps };
       if (game.phase === 'card') return { key, autoMs: cardMs };
       const playerId = actorOf(game);
       const botMs = BOT_THINK_MS[game.phase];
-      return botMs ? { key, playerId, botMs } : { key, playerId };
+      const out = botMs ? { key, playerId, botMs } : { key, playerId };
+      if (game.phase === 'trade' || game.drafting === playerId) out.durationMs = tradeMs;
+      return out;
     },
 
     advance: (game, { now }) => advance(game, { now }),

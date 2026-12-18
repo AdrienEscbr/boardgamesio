@@ -11,6 +11,7 @@
     "@bgio/cactus": "*",
     "@bgio/criminel": "*",
     "@bgio/dutch": "*",
+    "@bgio/metropolio": "*",
     "@bgio/mind": "*",
     "@bgio/naval": "*",
     "@bgio/p4": "*",

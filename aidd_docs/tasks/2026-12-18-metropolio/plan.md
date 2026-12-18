@@ -1,6 +1,6 @@
 ---
 objective: "Ajouter MetropolIO, un jeu d'achat de terrains dans une métropole rétro-futuriste, de 2 à 6 joueurs, robots possibles, plateau en semi-3D (CSS)."
-status: in progress (étape 1 faite, en revue)
+status: in progress (étape 1 commitée, étape 2 faite, en revue)
 ---
 
 # Plan: MetropolIO
@@ -120,6 +120,66 @@ Entre 1 et 2 % des parties normales entre robots tournent encore après 400 tour
 | Fiche de terrain | Un toucher sur une case ouvre sa fiche (prix, loyers, propriétaire) sur place, sans voile sombre |
 | Résultats | Classement par patrimoine, avec la courbe de chaque joueur au fil des tours, et la ruine de chacun |
 | Images | Tout est dessiné en SVG dans le code (choix d'Adrien, 2026-12-18) |
+
+### Ce que la maquette fait (étape 2, `/#/dev/metropolio`, revue d'Adrien le 2026-12-18)
+
+Retours d'Adrien sur la première maquette : on lisait mal les cases éloignées ; les dés n'avaient pas l'air en 3D ; on ne voyait ni son argent ni ses propriétés ; il fallait beaucoup plus de ludification et de retours, et ne pas lésiner sur les animations et les transitions.
+
+- **Caméra** : la vue large de tout le plateau est la vue par défaut. On pince ou on glisse sur téléphone, on utilise la molette ou les boutons + et − sur ordinateur. Les boutons ↺ ↻ (ou les touches Q et E) tournent le plateau d'un quart de tour : le côté du fond passe devant, et chaque nom reste à l'endroit (le contenu des cases tourne en sens inverse). Le jeu approche la caméra de l'action (pion qui avance, achat, enchères, carte), puis revient à la vue large. Une fiche ouverte depuis le tableau de bord amène la caméra sur la case, affichée au-dessus de la fiche. Les mises à l'échelle sont des `scale3d`, sinon la perspective est faussée.
+- **Loupe** : au survol à la souris, la case apparaît à plat et lisible, avec son propriétaire, son loyer et les chances d'y tomber. Une fiche ouverte se parcourt de case en case avec ‹ ›, en glissant le doigt, ou avec les flèches du clavier ; la case concernée a un halo doré.
+- **Dés** : deux vrais cubes posés sur le plateau, arrondis, avec une ombre et des faces éclairées selon leur orientation finale. Ils partent du pion du lanceur, rebondissent trois fois (un son à chaque rebond) et se posent de travers. Le total s'affiche ensuite, avec un éclat doré pour un double. On lance d'un toucher ou d'un geste vers le haut, avec les dés en main qui tournent sur le bouton.
+- **Tableau de bord** (toujours visible) : les crédits, qui défilent vers leur nouvelle valeur en vert ou en rouge avec l'écart affiché, le patrimoine, et les titres rangés par quartier. Les terrains qui manquent sont des emplacements vides, un quartier complet brille, et une carte hypothéquée est retournée. Toucher un titre ouvre sa fiche. Toucher un adversaire ouvre la même vue de ses crédits et de ses titres.
+- **Anticipation** : avant de lancer les dés, les cases à portée sont teintées selon leurs chances. Les loyers adverses à portée portent un badge rouge « −450 Ȼ · 8 % », d'autant plus gros que la case est probable. Pendant une offre d'échange, les terrains concernés s'allument.
+- **Retours** :
+  - bannière « À vous ! » au début de mon tour ;
+  - étiquettes sur les cases : loyer encaissé (son de caisse) ou payé, taxe, « +200 Ȼ » au Spatioport, « À vous ! » à l'achat, nouveau loyer après une construction ;
+  - pièces qui volent entre les joueurs, plus nombreuses quand la somme est grosse ;
+  - « Quartier complet ! » avec des confettis et toutes les cases du quartier qui brillent ;
+  - annonces une par une pour ce que font les robots ;
+  - carte tirée qui sort face cachée puis se retourne ;
+  - pion qui s'écrase en atterrissant, gelé dans un bloc de glace en Cryo-cellule, qui vole en éclats à la faillite ;
+  - maisons qui tombent du ciel avec un nuage de poussière.
+- **Fin de partie** : le classement apparaît ligne par ligne et les courbes se tracent. Viennent ensuite les trophées (Roi du loyer, Coup de massue, Bâtisseur, Collectionneur, Globe-trotter, Négociateur, Main chanceuse, Habitué du froid), tirés de `game.stats`, que le moteur tient pour chaque joueur et que la vue publie.
+- **Banc d'essai** : `window.__metropolio` expose la partie locale, et une barre de développement règle robots, niveau, limite, terrains distribués et cagnotte.
+
+### Deuxième revue d'Adrien (2026-12-18)
+
+- **Panneau** : il reste en bas, aussi sur ordinateur. Sur grand écran, le tableau de bord et les actions sont côte à côte.
+  - Il a une **hauteur fixe** (`--panel-h` : 236 px sur téléphone, 232 px entre les deux, 156 px sur grand écran). Rien n'y défile.
+  - Achat et enchères : le terrain est en petit à côté des boutons, et un toucher ouvre la fiche complète.
+  - En Cryo-cellule, les outils sont réduits à des icônes sur téléphone.
+  - Ce qui ne tient pas (l'offre d'échange, l'offre qu'on compose, le classement de fin) s'ouvre dans un volet repliable posé au pied du plateau. Depuis la quatrième revue, les boutons de l'échange sont dans ce volet ; le panneau ne garde qu'une phrase et, volet replié, un bouton pour le rouvrir.
+- **Caméra** : des ressorts calculés image par image remplacent les transitions CSS. La molette répond vite et sans à-coups, le doigt déplace le plateau directement, et le quart de tour passe par la variable `--rot`.
+  - Sur ordinateur, la caméra ne bouge plus toute seule. Sur téléphone, elle suit l'action ; le pion n'est suivi qu'une fois les dés posés.
+  - À la fermeture d'une fiche, la caméra revient là où elle était.
+- **Dés** : le pion attend que les dés soient posés (`move.dice`, pause serveur `diceMs` de 1,4 s). Le total s'affiche à plat par-dessus le plateau.
+- **Enchères** : un joueur qui n'a plus de quoi surenchérir est retiré tout seul, et on le lui annonce.
+- **Fiche d'une case** :
+  - un clic sur une case amène la caméra sur elle, décalée à gauche du centre ;
+  - la fiche a la même taille pour toutes les cases (280 × 392, 214 × 292 sur téléphone) et se place à droite de la case ;
+  - de grosses flèches ‹ › sous la fiche permettent de passer de case en case.
+- **Texte** : on ne peut plus le sélectionner dans la partie (sauf les champs de saisie).
+- **Annuler** : la dernière construction, vente ou hypothèque peut être annulée tant que rien d'autre ne s'est passé (action `undo`). Le bouton apparaît dans les outils et sur la fiche.
+- **Échanges** :
+  - les terrains en jeu sont de grandes cartes, avec l'état de leur quartier ;
+  - des notes signalent « Vous complétez le… » et « ⚠ X complète le… », et le bilan au prix d'achat s'affiche ;
+  - sur le plateau, les terrains reçus sont en vert, les terrains donnés en rouge, avec une étiquette.
+- **Troisième revue** :
+  - **Joueurs** : sur grand écran, ils sont en colonne en haut à gauche. Le volet (échange, offre) se place dessous, dans la même colonne, et reste repliable ; la fiche et la caméra se centrent sur le reste de l'écran.
+  - **Titres** : sur grand écran, ils passent sur plusieurs lignes et les cartes d'un même quartier se chevauchent. Les 28 titres tiennent en trois lignes dès 1100 px.
+  - **Sommes** : elles attendent le pion. Le salaire s'affiche quand il passe le Spatioport, un loyer, une taxe ou un achat quand il arrive. Les crédits affichés sont retenus jusque-là.
+  - **Échange en 4 étapes** : avec qui, ce que vous demandez, ce que vous donnez, récapitulatif. À chaque étape, seuls les terrains du côté concerné s'allument.
+  - **Flèches de la fiche** : elles pointent vers la case voisine telle qu'elle est à l'écran. La flèche de gauche mène à la voisine la plus à gauche, et les flèches haut et bas du clavier marchent aussi.
+  - **Mon pion** : il porte toujours une étiquette « Vous » à ma couleur. À mon tour, il grandit, l'étiquette sautille et un faisceau de lumière monte du pion.
+- **Journal** : il sort du panneau et s'ouvre depuis une icône de la barre du haut, avec une pastille qui compte les nouveautés. Un événement qui porte sur une case ouvre sa fiche.
+- **Quatrième revue** :
+  - **Panneau** : les outils secondaires (annuler, construire, échanger) sont réduits à des icônes sur tous les écrans quand ils partagent la place avec une action, comme en Cryo-cellule. Sur grand écran, un titre hypothéqué ne montre plus que ⛓, sans mot tronqué.
+  - **Échange sans chrono** : le chrono s'arrête pour répondre à une offre, et aussi pour en préparer une. Ouvrir la fenêtre d'échange envoie l'action `draft` (`game.drafting`) ; l'annuler envoie `{ type: 'draft', on: false }`. Envoyer l'offre, lancer les dés ou finir son tour remettent le chrono normal ; construire ou hypothéquer pour financer l'offre ne le remet pas. Les autres joueurs voient « prépare un échange… ». Il reste une limite large de 5 minutes (`tradeMs`, `durationMs` dans `pending`) pour qu'une partie ne reste pas bloquée par un joueur parti.
+  - **Boutons de l'échange** : ils sont dans la fenêtre d'échange. Pour composer : Annuler, ‹ Retour, étape suivante ›, Proposer. Pour une offre reçue : Refuser, Contre-proposer, Accepter. Le gain de l'offre au prix d'achat s'affiche dans le titre de la fenêtre.
+  - **Échange sur téléphone et tablette** (sous 1100 px) : la fenêtre d'échange est un tiroir posé en bas de l'écran, par-dessus le bandeau (qui ne fait alors que dire ce qui se passe), et non plus au-dessus du plateau.
+    - Les cartes en jeu sont plus petites et les trois boutons tiennent sur une ligne.
+    - Toucher un terrain replie le tiroir (ses boutons restent) pour laisser voir la fiche ; le tiroir revient quand la fiche se ferme.
+  - **Gains et pertes** : sur grand écran, ils s'affichent à droite de la pastille de chaque joueur, et non plus dessous.
 
 ## Phases
 

@@ -53,6 +53,12 @@ const seatOf = (game, id) => game.players.findIndex((p) => p.id === id);
 const alive = (game) => game.players.filter((p) => !p.bankrupt);
 const die = (rng) => 1 + Math.floor(rng() * 6);
 
+/** What a player did in the game, for the trophies at the end. */
+function newStats() {
+  return { rentIn: 0, rentOut: 0, bestRent: 0, built: 0, bought: 0, laps: 0, frozen: 0, doubles: 0, trades: 0 };
+}
+const stat = (game, id, key, add = 1) => { const s = game.stats?.[id]; if (s) s[key] += add; };
+
 function log(game, event) {
   game.eventId += 1;
   game.log.push({ id: game.eventId, round: game.round, ...event });
@@ -107,7 +113,9 @@ export function createGame({ playerIds, botIds = [], settings = {}, rng = Math.r
     dice: null,
     doubles: 0,
     again: false, // a double was thrown: the same player throws again
-    move: null, // { playerId, from, to, steps, back, salary }: the walk being shown
+    move: null, // { playerId, from, to, steps, back, salary, dice }: the walk being shown (dice: it waits for them)
+    undo: null, // the last build, sale or mortgage, which its player may take back
+    drafting: null, // the player to act who is putting a trade together (their clock stops)
     card: null, // { deck, id, playerId }: the card being shown
     landing: null, // { stationTimes, utilityTen }: what a card asks of the next rent
     offer: null, // the free land in 'buy'
@@ -118,6 +126,7 @@ export function createGame({ playerIds, botIds = [], settings = {}, rng = Math.r
     debts: [], // { debtor, creditor, amount, reason }: creditor null = the bank, 'each' = every other player
     resume: null, // what follows once the debts are settled
     worthHistory: [], // per round: { [id]: worth }
+    stats: Object.fromEntries(playerIds.map((id) => [id, newStats()])), // for the trophies at the end
     bankruptcies: 0,
     log: [],
     eventId: 0,
@@ -251,15 +260,16 @@ function goBankrupt(game, debt) {
 // Moves
 // ---------------------------------------------------------------------------
 
-function startMove(game, p, { steps, to, back = false, salary = true }) {
+function startMove(game, p, { steps, to, back = false, salary = true, dice = false }) {
   const from = p.pos;
   const dest = to ?? (back ? (from - steps + BOARD_SIZE) % BOARD_SIZE : (from + steps) % BOARD_SIZE);
   const walked = back ? steps : (dest - from + BOARD_SIZE) % BOARD_SIZE || BOARD_SIZE;
   const passGo = !back && salary && from + walked >= BOARD_SIZE;
   p.pos = dest;
-  game.move = { playerId: p.id, from, to: dest, steps: walked, back, salary: passGo };
-  if (passGo) p.cash += SALARY;
-  log(game, { type: 'move', playerId: p.id, from, to: dest, steps: walked, back, salary: passGo });
+  // `dice`: the walk follows a throw, and waits for the dice to land.
+  game.move = { playerId: p.id, from, to: dest, steps: walked, back, salary: passGo, dice };
+  if (passGo) { p.cash += SALARY; stat(game, p.id, 'laps'); }
+  log(game, { type: 'move', playerId: p.id, from, to: dest, steps: walked, back, salary: passGo, dice });
   game.phase = 'moving';
 }
 
@@ -268,6 +278,7 @@ function sendToJail(game, p) {
   Object.assign(p, { pos: JAIL, jailed: true, jailTries: 0 });
   game.again = false;
   log(game, { type: 'jail', playerId: p.id, from });
+  stat(game, p.id, 'frozen');
   game.phase = 'end';
 }
 
@@ -287,6 +298,9 @@ function land(game) {
       const total = game.dice ? game.dice[0] + game.dice[1] : 7;
       const amount = rentOf(game, p.pos, { dice: total, ...game.landing });
       log(game, { type: 'rent', playerId: p.id, to: prop.owner, index: p.pos, amount });
+      stat(game, prop.owner, 'rentIn', amount);
+      stat(game, p.id, 'rentOut', amount);
+      if (game.stats?.[prop.owner]) game.stats[prop.owner].bestRent = Math.max(game.stats[prop.owner].bestRent, amount);
       charge(game, p.id, amount, prop.owner, 'rent');
     }
     then(game, { kind: 'after' });
@@ -422,10 +436,21 @@ export function act(game, playerId, action, { rng = Math.random, now } = {}) {
   if (!p) throw new GameError('NOT_IN_GAME');
   if (actorOf(game) !== playerId) throw new GameError('NOT_YOUR_TURN');
   const type = action?.type;
+  if (type === 'draft') {
+    // Putting an offer together takes time: the turn clock stops until it is sent or dropped.
+    if (!['roll', 'end', 'debt'].includes(game.phase)) throw new GameError('WRONG_PHASE');
+    const on = action.on !== false;
+    if ((game.drafting === playerId) === on) return;
+    game.drafting = on ? playerId : null;
+    game.seq += 1;
+    return;
+  }
+  let undo = null;
   if (MANAGE[type]) {
     if (!MANAGE[type].includes(game.phase)) throw new GameError('WRONG_PHASE');
-    manage(game, p, type, action.index);
-  } else if (type === 'roll') roll(game, p, rng);
+    undo = manage(game, p, type, action.index);
+  } else if (type === 'undo') undoManage(game, p);
+  else if (type === 'roll') roll(game, p, rng);
   else if (type === 'payJail' || type === 'useJailCard') leaveJail(game, p, type);
   else if (type === 'buy' || type === 'decline') answerOffer(game, p, type);
   else if (type === 'bid' || type === 'drop') auctionMove(game, p, type, action.amount);
@@ -437,12 +462,29 @@ export function act(game, playerId, action, { rng = Math.random, now } = {}) {
     log(game, { type: 'endTurn', playerId });
     nextTurn(game);
   } else throw new GameError('INVALID_ACTION');
+  // Only the very last move can be taken back, before anything else happens.
+  game.undo = undo;
+  // A build or a mortgage to fund the offer keeps the clock stopped; a sent offer, a throw or
+  // the end of the turn restart it.
+  if (game.drafting && (type === 'propose' || actorOf(game) !== game.drafting || !['roll', 'end', 'debt'].includes(game.phase))) game.drafting = null;
   game.seq += 1;
+}
+
+/** Takes back the last build, sale or mortgage of `p`, exactly (no interest, no loss). */
+function undoManage(game, p) {
+  const u = game.undo;
+  if (!u || u.playerId !== p.id) throw new GameError('NOTHING_TO_UNDO');
+  Object.assign(game.props[u.index], u.prop);
+  game.bank = { ...u.bank };
+  p.cash = u.cash;
+  if (game.stats?.[p.id]) game.stats[p.id].built = u.built;
+  log(game, { type: 'undo', playerId: p.id, what: u.type, index: u.index });
 }
 
 function manage(game, p, type, index) {
   if (!Number.isInteger(index) || !game.props[index]) throw new GameError('NOT_OWNABLE');
   const prop = game.props[index];
+  const before = { playerId: p.id, type, index, prop: { ...prop }, bank: { ...game.bank }, cash: p.cash, built: game.stats?.[p.id]?.built ?? 0 };
   const why = {
     build: () => cannotBuild(game, p.id, index, p.cash),
     sell: () => cannotSell(game, p.id, index),
@@ -454,6 +496,7 @@ function manage(game, p, type, index) {
     if (prop.houses === TOWER - 1) { game.bank.towers -= 1; game.bank.houses += TOWER - 1; } else game.bank.houses -= 1;
     prop.houses += 1;
     p.cash -= houseCost(index);
+    stat(game, p.id, 'built');
   } else if (type === 'sell') {
     const { houses, refund } = saleOf(game, index);
     if (prop.houses === TOWER) { game.bank.towers += 1; game.bank.houses -= houses; } else game.bank.houses += 1;
@@ -467,6 +510,7 @@ function manage(game, p, type, index) {
     p.cash -= unmortgageCost(index);
   }
   log(game, { type, playerId: p.id, index, houses: prop.houses });
+  return before;
 }
 
 function roll(game, p, rng) {
@@ -475,11 +519,12 @@ function roll(game, p, rng) {
   const double = dice[0] === dice[1];
   game.dice = dice;
   log(game, { type: 'roll', playerId: p.id, dice, jailed: p.jailed });
+  if (double) stat(game, p.id, 'doubles');
   if (p.jailed) {
     if (double) {
       Object.assign(p, { jailed: false, jailTries: 0 });
       log(game, { type: 'free', playerId: p.id, how: 'double' });
-      startMove(game, p, { steps: dice[0] + dice[1] });
+      startMove(game, p, { steps: dice[0] + dice[1], dice: true });
       return;
     }
     p.jailTries += 1;
@@ -488,7 +533,7 @@ function roll(game, p, rng) {
     Object.assign(p, { jailed: false, jailTries: 0 });
     log(game, { type: 'free', playerId: p.id, how: 'fine' });
     charge(game, p.id, JAIL_FINE, null, 'jail', true);
-    then(game, { kind: 'move', steps: dice[0] + dice[1] });
+    then(game, { kind: 'move', steps: dice[0] + dice[1], dice: true });
     return;
   }
   if (double) {
@@ -496,7 +541,7 @@ function roll(game, p, rng) {
     if (game.doubles >= 3) { log(game, { type: 'speeding', playerId: p.id }); sendToJail(game, p); return; }
   }
   game.again = double;
-  startMove(game, p, { steps: dice[0] + dice[1] });
+  startMove(game, p, { steps: dice[0] + dice[1], dice: true });
 }
 
 function leaveJail(game, p, type) {
@@ -523,6 +568,7 @@ function answerOffer(game, p, type) {
     p.cash -= SPACES[index].price;
     game.props[index].owner = p.id;
     log(game, { type: 'buy', playerId: p.id, index, price: SPACES[index].price });
+    stat(game, p.id, 'bought');
     afterSpace(game);
     return;
   }
@@ -530,10 +576,38 @@ function answerOffer(game, p, type) {
   const seat = seatOf(game, p.id);
   const n = game.players.length;
   const bidders = Array.from({ length: n }, (_, k) => game.players[(seat + 1 + k) % n]).filter((o) => !o.bankrupt).map((o) => o.id);
-  game.auction = { index, bid: 0, leader: null, bidders, at: bidders[0] };
+  game.auction = { index, bid: 0, leader: null, bidders, at: null };
   game.offer = null;
   game.phase = 'auction';
   log(game, { type: 'auction', playerId: p.id, index });
+  nextBidder(game, p.id);
+}
+
+/** The next one still in after `fromId`, who is not leading. Whoever cannot outbid the leader
+ * leaves by themselves; when nobody is left, the land is sold (or stays with the bank). */
+function nextBidder(game, fromId) {
+  const a = game.auction;
+  const order = game.players.map((o) => o.id);
+  const from = order.indexOf(fromId);
+  for (let k = 1; k <= order.length; k++) {
+    const id = order[(from + k) % order.length];
+    if (!a.bidders.includes(id) || id === a.leader) continue;
+    if (playerOf(game, id).cash < Math.max(MIN_BID, a.bid + 1)) {
+      a.bidders = a.bidders.filter((x) => x !== id);
+      log(game, { type: 'drop', playerId: id, auto: true });
+      continue;
+    }
+    a.at = id;
+    return;
+  }
+  if (a.leader) {
+    const winner = playerOf(game, a.leader);
+    winner.cash -= a.bid;
+    game.props[a.index].owner = winner.id;
+    log(game, { type: 'sold', playerId: winner.id, index: a.index, price: a.bid });
+    stat(game, winner.id, 'bought');
+  } else log(game, { type: 'unsold', index: a.index });
+  afterSpace(game);
 }
 
 function auctionMove(game, p, type, amount) {
@@ -549,24 +623,7 @@ function auctionMove(game, p, type, amount) {
     a.bidders = a.bidders.filter((id) => id !== p.id);
     log(game, { type: 'drop', playerId: p.id });
   }
-  const left = a.bidders.filter((id) => id !== a.leader);
-  if (!left.length) {
-    if (a.leader) {
-      const winner = playerOf(game, a.leader);
-      winner.cash -= a.bid;
-      game.props[a.index].owner = winner.id;
-      log(game, { type: 'sold', playerId: winner.id, index: a.index, price: a.bid });
-    } else log(game, { type: 'unsold', index: a.index });
-    afterSpace(game);
-    return;
-  }
-  // The next one still in, after this player, who is not leading.
-  const order = game.players.map((o) => o.id);
-  const from = order.indexOf(p.id);
-  for (let k = 1; k <= order.length; k++) {
-    const id = order[(from + k) % order.length];
-    if (left.includes(id)) { a.at = id; return; }
-  }
+  nextBidder(game, p.id);
 }
 
 // ---------------------------------------------------------------------------
@@ -638,6 +695,8 @@ function answerTrade(game, p, type, action) {
     move(from, p, t.give);
     move(p, from, t.get);
     log(game, { type: 'traded', playerId: from.id, to: p.id, give: t.give, get: t.get });
+    stat(game, from.id, 'trades');
+    stat(game, p.id, 'trades');
   } else {
     game.refusals[`${from.id}>${p.id}`] = game.round;
     log(game, { type: 'refused', playerId: p.id, to: from.id });
@@ -690,6 +749,7 @@ export function advance(game, { now } = {}) {
   if (game.phase === 'moving') land(game);
   else if (game.phase === 'card') applyCard(game);
   else return;
+  game.undo = null;
   game.seq += 1;
 }
 
@@ -750,6 +810,8 @@ export function viewFor(game, viewerId) {
     doubles: game.doubles,
     again: game.again,
     move: game.move && { ...game.move },
+    undo: game.undo && { playerId: game.undo.playerId, type: game.undo.type, index: game.undo.index },
+    drafting: game.drafting ?? null,
     card: game.card && { ...game.card },
     landing: game.landing && { ...game.landing },
     offer: game.offer,
@@ -761,6 +823,7 @@ export function viewFor(game, viewerId) {
     refusals: { ...game.refusals },
     debts: game.debts.map((d) => ({ ...d })),
     worthHistory: game.worthHistory.map((r) => ({ ...r })),
+    stats: structuredClone(game.stats ?? {}),
     log: game.log.map((e) => ({ ...e })),
     seq: game.seq,
     winnerId: game.winnerId,

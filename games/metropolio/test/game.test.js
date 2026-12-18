@@ -73,6 +73,12 @@ test('the dice move the pawn; a free land is bought; the owner collects the rent
   settle(game);
   assert.equal(player(game, 'B').cash, 1500 - 4);
   assert.equal(player(game, 'A').cash, 1420 + 4);
+  // The trophies at the end read these.
+  assert.equal(game.stats.A.bought, 1);
+  assert.equal(game.stats.A.rentIn, 4);
+  assert.equal(game.stats.A.bestRent, 4);
+  assert.equal(game.stats.B.rentOut, 4);
+  assert.deepEqual(viewFor(game, 'C').stats, game.stats);
 });
 
 test('rents: double on a whole district, houses, stations, utilities, nothing when mortgaged', () => {
@@ -129,6 +135,30 @@ test('an auction nobody bids in leaves the land free', () => {
   act(game, 'A', { type: 'drop' });
   assert.equal(game.props[3].owner, null);
   assert.equal(game.phase, 'end');
+});
+
+test('who cannot outbid leaves the auction by themselves', () => {
+  const game = table(3);
+  roll(game, 'A', 1, 2);
+  settle(game);
+  player(game, 'C').cash = 30;
+  act(game, 'A', { type: 'decline' });
+  act(game, 'B', { type: 'bid', amount: 40 });
+  assert.deepEqual(game.auction.bidders, ['B', 'A'], 'C has only 30 Ȼ');
+  assert.equal(actorOf(game), 'A');
+  assert.ok(game.log.some((e) => e.type === 'drop' && e.playerId === 'C' && e.auto));
+  player(game, 'A').cash = 40;
+  act(game, 'A', { type: 'drop' });
+  assert.equal(game.props[3].owner, 'B');
+  // Nobody able to bid at all: the land stays with the bank at once.
+  const poor = table(2);
+  roll(poor, 'A', 1, 2);
+  settle(poor);
+  player(poor, 'B').cash = 5;
+  player(poor, 'A').cash = 5;
+  act(poor, 'A', { type: 'decline' });
+  assert.equal(poor.phase, 'end');
+  assert.equal(poor.props[3].owner, null);
 });
 
 test('a double throws again; a third one sends to the Cryo-cellule', () => {
@@ -267,6 +297,27 @@ test('mortgages: half the price, lifted for 10 % more; no building on a mortgage
   assert.equal(player(game, 'A').cash, 1530 - 33);
 });
 
+test('the last build, sale or mortgage can be taken back, until anything else happens', () => {
+  const game = table();
+  own(game, 'A', ...BROWN);
+  refuses(game, () => act(game, 'A', { type: 'undo' }), 'NOTHING_TO_UNDO');
+  const before = JSON.stringify({ props: game.props, bank: game.bank, cash: player(game, 'A').cash });
+  act(game, 'A', { type: 'mortgage', index: 1 });
+  assert.equal(viewFor(game, 'B').undo.type, 'mortgage');
+  refuses(game, () => act(game, 'B', { type: 'undo' }), 'NOT_YOUR_TURN');
+  act(game, 'A', { type: 'undo' });
+  assert.equal(JSON.stringify({ props: game.props, bank: game.bank, cash: player(game, 'A').cash }), before, 'no interest, nothing lost');
+  refuses(game, () => act(game, 'A', { type: 'undo' }), 'NOTHING_TO_UNDO');
+  act(game, 'A', { type: 'build', index: 1 });
+  act(game, 'A', { type: 'undo' });
+  assert.equal(game.props[1].houses, 0);
+  assert.equal(game.bank.houses, HOUSE_STOCK);
+  act(game, 'A', { type: 'mortgage', index: 3 });
+  roll(game, 'A', 2, 3);
+  settle(game);
+  refuses(game, () => act(game, 'A', { type: 'undo' }), 'NOTHING_TO_UNDO');
+});
+
 test('trades: offer, counter, accept; three offers per player and turn; terms stay private', () => {
   const game = table(3);
   own(game, 'A', 6);
@@ -403,6 +454,46 @@ test('timeouts: the shortest way on', () => {
   assert.deepEqual(timeoutAction(game, 'A'), { type: 'endTurn' });
   act(game, 'A', { type: 'propose', to: 'B', give: { cash: 5 }, get: {} });
   assert.deepEqual(timeoutAction(game, 'B'), { type: 'refuse' });
+});
+
+test('an offer to answer stops the turn clock (a long limit only)', () => {
+  const plugin = createMetropolioPlugin({ tradeMs: 300_000 });
+  const game = table(2);
+  assert.equal(plugin.pending(game).durationMs, undefined, 'the table’s own clock');
+  roll(game, 'A', 1, 2);
+  settle(game);
+  if (game.phase === 'buy') act(game, 'A', { type: 'decline' });
+  while (game.phase === 'auction') act(game, game.auction.at, { type: 'drop' });
+  act(game, 'A', { type: 'propose', to: 'B', give: { cash: 5 }, get: {} });
+  const p = plugin.pending(game);
+  assert.equal(p.playerId, 'B');
+  assert.equal(p.durationMs, 300_000);
+});
+
+test('putting an offer together stops the turn clock until it is sent or dropped', () => {
+  const plugin = createMetropolioPlugin({ tradeMs: 300_000 });
+  const game = table(2);
+  const before = plugin.pending(game);
+  assert.throws(() => act(game, 'B', { type: 'draft' }), { code: 'NOT_YOUR_TURN' });
+  act(game, 'A', { type: 'draft' });
+  const drafting = plugin.pending(game);
+  assert.notEqual(drafting.key, before.key, 'the clock is rearmed');
+  assert.equal(drafting.durationMs, 300_000);
+  assert.equal(viewFor(game, 'B').drafting, 'A', 'the table sees it');
+  const again = game.seq;
+  act(game, 'A', { type: 'draft' });
+  assert.equal(game.seq, again, 'saying it twice changes nothing');
+  act(game, 'A', { type: 'draft', on: false });
+  assert.equal(plugin.pending(game).durationMs, undefined, 'dropped: the table’s clock again');
+  act(game, 'A', { type: 'draft' });
+  assert.throws(() => act(game, 'A', { type: 'propose', to: 'B', give: {}, get: {} }), { code: 'INVALID_TRADE' });
+  assert.equal(game.drafting, 'A', 'a refused offer keeps the clock stopped');
+  act(game, 'A', { type: 'propose', to: 'B', give: { cash: 5 }, get: {} });
+  assert.equal(game.drafting, null, 'sent');
+  act(game, 'B', { type: 'refuse' });
+  act(game, 'A', { type: 'draft' });
+  roll(game, 'A', 1, 2);
+  assert.equal(game.drafting, null, 'a throw ends it');
 });
 
 test('the plugin: settings, a new key for every decision, pauses for walks and cards', () => {
