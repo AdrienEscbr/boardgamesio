@@ -665,7 +665,9 @@
   .mt-panel > .mt-wallet .mt-title__name { font-size: 9px; }
   .mt-panel > .mt-wallet .mt-title__back { font-size: 15px; }
   .mt-panel > .mt-wallet .mt-title__word { display: none; }
-  .mt-hud .mt-player .mt-odo__delta { top: 50%; left: calc(100% + 26px); translate: 0 -50%; font-size: 14px; }
+  /* beside the pill, whatever the length of the name: the cash lets the pill be the reference */
+  .mt-hud .mt-player .mt-odo { position: static; }
+  .mt-hud .mt-player .mt-odo__delta { top: 50%; left: calc(100% + 8px); translate: 0 -50%; font-size: 14px; }
   .mt-panel > .mt-wallet .mt-district .mt-title + .mt-title { margin-left: -14px; }
   .mt-panel > .mt-wallet .mt-district .mt-title:hover { z-index: 2; }
   .mt-panel > .mt-wallet .mt-title:not(.is-empty) { box-shadow: -2px 0 4px rgba(0, 0, 0, 0.35); }

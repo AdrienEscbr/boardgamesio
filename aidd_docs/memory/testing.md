@@ -25,6 +25,7 @@ scope: all
   - `node games/criminel/scripts/arena.js [parties]` (tables mixtes facile, normal, difficile : victoires par niveau, tours, accusations fausses)
   - `node games/repudio/scripts/arena.js [parties] [niveaux] [calza=0|1] [palifico=0|1]` (parties entières entre niveaux)
   - `node games/presidio/scripts/arena.js [parties] [niveaux] [meme-valeur=0|1] [le-2-ferme=0|1] [pas-de-fin-sur-2=0|1] [carre-ferme=0|1]` (parties entières entre niveaux, places tirées au hasard)
+  - `node games/metropolio/scripts/arena.js [parties] [niveaux] [limite=none|r10…|m30…] [cagnotte=0|1] [distribues=0|2|3]` (parties entières entre niveaux : victoires, durée, échanges)
   - `node games/uinio/scripts/arena.js [parties] [niveaux] [cumul=0|1] [pioche-jusqu-a-jouer=0|1] [doublons=0|1]`
   - `node games/blackjack/scripts/arena.js [mains] [jeux]` (rendement de la stratégie de base, des règles du croupier et du hasard)
   - `node games/tarot/scripts/arena.js [parties]`, `node games/tarot/scripts/simulate.js [joueurs] [donnes] [seed]`

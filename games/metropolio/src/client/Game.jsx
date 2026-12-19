@@ -22,6 +22,7 @@ import RulesSheet from './RulesSheet.jsx';
 import { DeckArt, PawnBadge, SpaceArt } from './art.jsx';
 import { DECK_NAMES, GROUP_COLORS, colorOf, pawnOf } from './theme.js';
 import { money, plural, signed } from './i18n.js';
+import { trophiesOf } from './trophies.js';
 import { useFontReady } from './fonts.js';
 import './metropolio.css';
 
@@ -562,6 +563,7 @@ function Metropolis({ room, readOnly = false, onExitBoard, local }) {
           <div className="mt-row">
             <button type="button" className="mt-btn" onClick={() => setDockOpen((o) => !o)}>{dockOpen ? 'Masquer le classement' : 'Voir le classement'}</button>
             {local?.onFinished && <button type="button" className="mt-btn mt-btn--go" onClick={local.onFinished}>Nouvelle partie</button>}
+            {!local && onExitBoard && <button type="button" className="mt-btn mt-btn--go" onClick={onExitBoard}>Retour aux résultats</button>}
           </div>
         </>
       );
@@ -1066,27 +1068,6 @@ function Flights({ flights }) {
 }
 
 const UNDO_WHAT = { build: 'Annuler la construction', sell: 'Annuler la vente', mortgage: 'Annuler l’hypothèque', unmortgage: 'Annuler la levée d’hypothèque' };
-
-/** The trophies of the game, from the statistics kept by the engine. */
-function trophiesOf(v, nameOf) {
-  const s = v.stats ?? {};
-  const best = (key) => {
-    let top = null;
-    for (const p of v.players) if ((s[p.id]?.[key] ?? 0) > (top ? s[top.id][key] : 0)) top = p;
-    return top && { id: top.id, value: s[top.id][key] };
-  };
-  const list = [
-    { key: 'rentIn', icon: '💰', title: 'Roi du loyer', text: (x) => `${money(x)} de loyers encaissés` },
-    { key: 'bestRent', icon: '⚡', title: 'Coup de massue', text: (x) => `un loyer de ${money(x)}` },
-    { key: 'built', icon: '🏗', title: 'Bâtisseur', text: (x) => `${plural(x, 'construction')}` },
-    { key: 'bought', icon: '🔑', title: 'Collectionneur', text: (x) => `${plural(x, 'terrain')} acquis` },
-    { key: 'laps', icon: '🚀', title: 'Globe-trotter', text: (x) => `${plural(x, 'tour')} du plateau` },
-    { key: 'trades', icon: '🤝', title: 'Négociateur', text: (x) => `${plural(x, 'échange')}` },
-    { key: 'doubles', icon: '🎲', title: 'Main chanceuse', text: (x) => `${plural(x, 'double')}` },
-    { key: 'frozen', icon: '❄', title: 'Habitué du froid', text: (x) => `${plural(x, 'séjour')} en Cryo-cellule` },
-  ];
-  return list.map((t) => ({ ...t, who: best(t.key) })).filter((t) => t.who).map((t) => ({ ...t, name: nameOf(t.who.id), line: t.text(t.who.value) }));
-}
 
 /** The end of the game: the ranking by worth, how each fortune went, and the trophies. */
 function Results({ v, players, me, nameOf }) {

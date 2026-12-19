@@ -181,6 +181,15 @@ Retours d'Adrien sur la première maquette : on lisait mal les cases éloignées
     - Toucher un terrain replie le tiroir (ses boutons restent) pour laisser voir la fiche ; le tiroir revient quand la fiche se ferme.
   - **Gains et pertes** : sur grand écran, ils s'affichent à droite de la pastille de chaque joueur, et non plus dessous.
 
+### Mise en ligne (étape 3, 2026-12-20)
+
+- **Salon** (`LobbySettings.jsx`) : durée (sans limite, en tours 10 / 20 / 30, en minutes 30 / 45 / 60 / 90), crédits de départ (1 000 / 1 500 / 2 000 Ȼ), terrains distribués (aucun, 2, 3), cagnotte du Parc des Comètes, niveau des robots (Apprenti, Promoteur, Magnat). Le socle ajoute le temps par décision (20, 30, 60 s ou sans limite) et la taille de la table (2 à 6).
+- **Résultats** (`Results.jsx`) : classement par patrimoine (terrains et crédits en caisse, « Ruiné » pour les faillis), courbe des patrimoines tour après tour (échelle resserrée sur les fortunes), trophées de `trophies.js`, revanche par l'hôte. « Voir le plateau » rouvre la table, où un bouton ramène aux résultats.
+- **Couverture** (`Cover.jsx`) : une ligne de tours néon au crépuscule, la fusée qui décolle et une pièce d'or, en SVG autonome.
+- **Enregistrement** : `apps/server/index.js` et son `package.json`, `apps/web/src/games.js`.
+- **Test réseau** (`packages/core-server/test/server.test.js`) : un humain joue 10 tours contre deux robots « Magnat », avec terrains distribués et cagnotte. Le test vérifie que les pioches ne circulent qu'en nombre et que les termes d'un échange entre deux autres joueurs restent cachés.
+- Essai complet dans le navigateur, sur le vrai serveur : salon, partie de 10 tours, écran de résultats.
+
 ## Phases
 
 | # | Phase | Commit |
