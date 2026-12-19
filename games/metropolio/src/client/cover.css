@@ -1,0 +1,13 @@
+/* Home-page thumbnail (loaded with the home page, not with the board): a skyline in a rounded
+   neon frame, and a gold credit coin. */
+.mt-cover {
+  position: relative; display: flex; align-items: center; height: 42px; width: max-content; padding-right: 6px; box-sizing: border-box;
+  border-radius: 12px; overflow: hidden; background: #1b1446;
+  box-shadow: 0 0 0 1.5px #2ee6d6, 0 0 10px rgba(46, 230, 214, 0.45), 0 3px 6px rgba(0, 0, 0, 0.35);
+}
+.mt-cover svg { display: block; flex: none; }
+.mt-cover__coin {
+  display: grid; place-items: center; width: 22px; height: 22px; margin-left: 4px; border-radius: 50%;
+  font: 400 14px/1 'Trebuchet MS', sans-serif; color: #7a5a00;
+  background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd34d 60%, #c99a1c); box-shadow: 0 0 0 1.5px #13202f, 0 0 8px rgba(255, 211, 77, 0.6);
+}

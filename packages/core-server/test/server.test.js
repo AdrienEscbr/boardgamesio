@@ -19,6 +19,8 @@ import { createRepudioPlugin } from '@bgio/repudio/server';
 import { decide as repudioBot } from '@bgio/repudio/engine';
 import { createPresidioPlugin } from '@bgio/presidio/server';
 import { decide as presidioBot } from '@bgio/presidio/engine';
+import { createMetropolioPlugin } from '@bgio/metropolio/server';
+import { decide as metropolioBot } from '@bgio/metropolio/engine';
 
 const tarot = createTarotPlugin({ trickPauseMs: 0, chienPauseMs: 0 });
 const naval = createNavalPlugin({ placementMs: 60_000, finalPauseMs: 0 });
@@ -28,6 +30,7 @@ const cactus = createCactusPlugin({ peekMs: 60_000, reactMs: 0, closingMs: 0, re
 const criminel = createCriminelPlugin({ pace: 0 });
 const repudio = createRepudioPlugin({ rollMs: 0, botMs: 0 });
 const presidio = createPresidioPlugin({ dealMs: 0, sweepMs: 0 });
+const metropolio = createMetropolioPlugin({ stepMs: 0, moveMs: 0, cardMs: 0, diceMs: 0 });
 const blackjack = createBlackjackPlugin({ botThinkMs: 0, dealerRevealMs: 0, dealerDrawMs: 0, settlePauseMs: 0 });
 
 /** Scrabble with a dictionary that accepts everything (moves are random in tests). */
@@ -95,7 +98,7 @@ const clients = new Set();
 
 before(async () => {
   server = createPlatformServer({
-    games: [scrabbleAnyWord, race, raceNoBots, raceNotes, tarot, naval, p4, dutch, cactus, blackjack, dekou, criminel, repudio, presidio],
+    games: [scrabbleAnyWord, race, raceNoBots, raceNotes, tarot, naval, p4, dutch, cactus, blackjack, dekou, criminel, repudio, presidio, metropolio],
     origins: [],
     timings: { lobbyGraceMs: 150, awayTurnMs: 150, botMinMs: 20, botMaxMs: 40 },
   });
@@ -696,6 +699,48 @@ test('presidio: a human plays three rounds against two robots, never seeing thei
   assert.equal(results.ranking[0].playerId, results.winnerId);
   // Three players: 2, 1 and 0 points a round.
   assert.equal(results.ranking.reduce((sum, r) => sum + r.total, 0), 9);
+  host.close();
+});
+
+test('metropolio: a human plays ten rounds against two robots, never seeing the decks nor their trades', async () => {
+  const host = await connect();
+  const { room } = await host.call('room:create', { gameId: 'metropolio', settings: { limit: 'r10', dealt: 2, pot: true, botLevel: 'hard' } });
+  assert.equal((await host.call('room:updateSettings', { roomId: room.id, settings: { limit: 'forever' } })).error, 'INVALID_SETTINGS');
+  await host.call('room:addBot', { roomId: room.id });
+  await host.call('room:addBot', { roomId: room.id });
+  assert.equal((await host.call('room:start', { roomId: room.id })).ok, true);
+  const me = host.session.playerId;
+  let seed = 7;
+  const rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const actorOf = (v) => {
+    if (v.status !== 'playing') return null;
+    if (['roll', 'buy', 'end'].includes(v.phase)) return v.turn;
+    if (v.phase === 'auction') return v.auction.at;
+    if (v.phase === 'trade') return v.trade.to;
+    if (v.phase === 'debt') return v.debts[0]?.debtor ?? null;
+    return null;
+  };
+  let state = (await host.call('room:sync', { roomId: room.id })).room;
+  assert.equal(Object.values(state.game.props).filter((x) => x.owner).length, 6, 'two lands dealt to each');
+  for (let guard = 0; guard < 6000 && state.status !== 'finished'; guard++) {
+    const v = state.game;
+    // The decks travel as counts; a trade between two others shows no terms.
+    assert.ok(Number.isInteger(v.decks.signal) && Number.isInteger(v.decks.civic));
+    if (v.trade && v.trade.from !== me && v.trade.to !== me) assert.equal(v.trade.give, undefined);
+    if (actorOf(v) === me) {
+      const res = await host.call('game:action', { roomId: room.id, action: metropolioBot(v, 'normal', rng) });
+      assert.equal(res.ok, true, res.error);
+    } else {
+      const seq = v.seq;
+      await Promise.race([host.nextState((s) => s.game && (s.status === 'finished' || s.game.seq > seq)), wait(500)]);
+    }
+    state = (await host.call('room:sync', { roomId: room.id })).room;
+  }
+  assert.equal(state.status, 'finished');
+  const { results } = state.game;
+  assert.ok(['limit', 'last'].includes(results.reason));
+  assert.equal(results.ranking.length, 3);
+  assert.equal(results.ranking[0].id, state.game.winnerId);
   host.close();
 });
 

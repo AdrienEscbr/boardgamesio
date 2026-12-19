@@ -142,6 +142,33 @@ const SOUNDS = {
   palStamp: (ac, at = 0) => { tone(ac, { at, freq: 105, slideTo: 55, dur: 0.22, gain: 0.13 }); click(ac, { at, freq: 480, gain: 0.07, dur: 0.04 }); },
   palSeat: (ac, at = 0) => { tone(ac, { at, freq: 140, slideTo: 90, dur: 0.1, gain: 0.04 }); click(ac, { at, freq: 620, gain: 0.03, dur: 0.025 }); },
   palFall: (ac, at = 0) => [330, 294, 247, 196].forEach((f, i) => tone(ac, { freq: f, at: at + i * 0.15, dur: i === 3 ? 0.7 : 0.2, gain: 0.04, type: 'triangle' })),
+  // MetropolIO, a retro-futuristic city: synth blips, a register, a gavel. Square and saw, short.
+  metDice: (ac) => { for (let i = 0; i < 7; i++) click(ac, { at: i * 0.055 + (i % 2) * 0.012, freq: 1700 - i * 120, gain: 0.05, dur: 0.02 }); click(ac, { at: 0.5, freq: 700, gain: 0.07, dur: 0.03 }); },
+  metStep: (ac, at = 0) => tone(ac, { at, freq: 880, slideTo: 660, dur: 0.05, gain: 0.018, type: 'square' }),
+  metPick: (ac) => tone(ac, { freq: 1175, dur: 0.04, gain: 0.015, type: 'square' }),
+  metTurn: (ac) => { tone(ac, { freq: 659, dur: 0.12, gain: 0.025, type: 'square' }); tone(ac, { freq: 988, at: 0.1, dur: 0.3, gain: 0.022, type: 'square' }); },
+  metCoin: (ac, at = 0) => { tone(ac, { at, freq: 988, dur: 0.06, gain: 0.03, type: 'square' }); tone(ac, { at: at + 0.06, freq: 1319, dur: 0.22, gain: 0.03, type: 'square' }); },
+  metPay: (ac, at = 0) => { tone(ac, { at, freq: 523, slideTo: 392, dur: 0.16, gain: 0.03, type: 'sawtooth' }); tone(ac, { at: at + 0.14, freq: 330, dur: 0.18, gain: 0.025, type: 'triangle' }); },
+  metBuy: (ac) => { click(ac, { freq: 2600, gain: 0.05, dur: 0.02 }); [784, 988, 1175].forEach((f, i) => tone(ac, { freq: f, at: 0.05 + i * 0.06, dur: 0.18, gain: 0.025, type: 'square' })); },
+  metBuild: (ac) => [392, 523, 659, 784].forEach((f, i) => tone(ac, { freq: f, at: i * 0.05, dur: 0.12, gain: 0.022, type: 'square' })),
+  metSell: (ac) => [784, 659, 523].forEach((f, i) => tone(ac, { freq: f, at: i * 0.05, dur: 0.12, gain: 0.02, type: 'square' })),
+  metCard: (ac) => { tone(ac, { freq: 300, slideTo: 1200, dur: 0.25, gain: 0.025, type: 'sawtooth' }); tone(ac, { freq: 1568, at: 0.22, dur: 0.3, gain: 0.02, type: 'sine' }); },
+  metJail: (ac) => { tone(ac, { freq: 1568, slideTo: 196, dur: 0.6, gain: 0.03, type: 'sawtooth' }); for (let i = 0; i < 5; i++) tone(ac, { at: 0.1 + i * 0.07, freq: 2093 - i * 180, dur: 0.05, gain: 0.012 }); },
+  metFree: (ac) => [523, 784, 1047].forEach((f, i) => tone(ac, { freq: f, at: i * 0.07, dur: 0.2, gain: 0.025, type: 'triangle' })),
+  metBid: (ac) => tone(ac, { freq: 740, dur: 0.07, gain: 0.025, type: 'square' }),
+  metSold: (ac) => { tone(ac, { freq: 130, slideTo: 70, dur: 0.16, gain: 0.12 }); click(ac, { freq: 900, gain: 0.08, dur: 0.03 }); tone(ac, { at: 0.12, freq: 1047, dur: 0.35, gain: 0.025, type: 'square' }); },
+  metError: (ac) => tone(ac, { freq: 220, slideTo: 165, dur: 0.18, gain: 0.04, type: 'square' }),
+  metBankrupt: (ac) => [392, 349, 311, 262, 196].forEach((f, i) => tone(ac, { freq: f, at: i * 0.14, dur: i === 4 ? 0.7 : 0.16, gain: 0.03, type: 'sawtooth' })),
+  metWin: (ac) => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(ac, { freq: f, at: i * 0.1, dur: i === 4 ? 0.9 : 0.2, gain: 0.03, type: 'square' })),
+  // a die hitting the board: a woody knock, softer at each bounce (`at` in seconds)
+  metBounce: (ac, at = 0) => { click(ac, { at, freq: 900, gain: 0.12, dur: 0.03 }); tone(ac, { at, freq: 210, slideTo: 140, dur: 0.06, gain: 0.05 }); },
+  metThrow: (ac) => { noise(ac, { dur: 0.22, freq: 2400, type: 'bandpass', gain: 0.05, q: 0.6 }); for (let i = 0; i < 4; i++) click(ac, { at: 0.02 + i * 0.035, freq: 2200 - i * 200, gain: 0.04, dur: 0.02 }); },
+  metDouble: (ac) => { [784, 1047, 1319, 1568].forEach((f, i) => tone(ac, { freq: f, at: i * 0.06, dur: 0.14, gain: 0.025, type: 'square' })); tone(ac, { at: 0.26, freq: 2093, dur: 0.4, gain: 0.018, type: 'sine' }); },
+  metDistrict: (ac) => { [523, 659, 784].forEach((f, i) => tone(ac, { freq: f, at: i * 0.11, dur: 0.12, gain: 0.028, type: 'square' })); [1047, 1319, 1568].forEach((f) => tone(ac, { freq: f, at: 0.36, dur: 0.8, gain: 0.016, type: 'triangle' })); noise(ac, { at: 0.36, dur: 0.6, freq: 6000, type: 'highpass', gain: 0.025 }); },
+  metRegister: (ac) => { click(ac, { freq: 3200, gain: 0.06, dur: 0.02 }); click(ac, { at: 0.07, freq: 2600, gain: 0.05, dur: 0.02 }); tone(ac, { at: 0.12, freq: 2637, dur: 0.5, gain: 0.03, type: 'sine' }); tone(ac, { at: 0.12, freq: 3951, dur: 0.35, gain: 0.012, type: 'sine' }); },
+  metWhoosh: (ac) => noise(ac, { dur: 0.45, freq: 900, type: 'bandpass', gain: 0.09, q: 0.5 }),
+  metShatter: (ac) => { noise(ac, { dur: 0.5, freq: 5000, type: 'highpass', gain: 0.07 }); for (let i = 0; i < 8; i++) click(ac, { at: 0.03 + i * 0.045, freq: 3500 + (i % 3) * 700, gain: 0.05, dur: 0.02 }); },
+  metDanger: (ac) => { tone(ac, { freq: 196, dur: 0.14, gain: 0.04, type: 'sawtooth' }); tone(ac, { at: 0.16, freq: 185, dur: 0.2, gain: 0.035, type: 'sawtooth' }); },
 };
 
 export function sound(name, at) {
@@ -152,7 +179,7 @@ export function sound(name, at) {
   } catch { /* audio is a nicety */ }
 }
 
-const HAPTICS = { light: 8, medium: 15, success: [10, 40, 18], error: [25, 40, 25], turn: [12, 60, 12] };
+const HAPTICS = { light: 8, medium: 15, success: [10, 40, 18], error: [25, 40, 25], turn: [12, 60, 12], celebrate: [14, 40, 14, 40, 30], thud: [22] };
 
 export function haptic(kind = 'light') {
   if (!usePrefs.getState().haptics) return;

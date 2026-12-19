@@ -16,6 +16,7 @@ Plateforme de jeux de société en ligne : un serveur et un site communs, et un 
 | CriminelIO (enquête à bord d’une station spatiale : qui, avec quoi, où) | 3 à 6, robots possibles | Jouable |
 | RepudIO (dés menteurs sous le gobelet, dans un tripot de 1925 en 3D) | 2 à 6, robots possibles | Jouable |
 | PresidIO (le Président, jeu de cartes en plusieurs manches, au palais présidentiel en 3D) | 3 à 8, robots possibles | Jouable |
+| MetropolIO (achat de terrains, constructions, enchères et échanges dans une ville rétro-futuriste, plateau en 3D) | 2 à 6, robots possibles | Jouable |
 
 ## Démarrer en local
 
