@@ -26,6 +26,7 @@ registerErrors({
   SAME_RANK: 'Posez des cartes de même valeur.',
   WRONG_COUNT: ({ count }) => `Il faut poser ${plural(count, 'carte')}.`,
   TOO_LOW: 'Trop faible : même valeur ou plus.',
+  MUST_MATCH: ({ rank }) => `Même valeur : seulement ${setName(rank, 1)}, ou passez.`,
   GIVE_COUNT: ({ count }) => `Choisissez ${plural(count, 'carte')} à rendre.`,
   NOTHING_TO_GIVE: 'Vous n’avez rien à rendre.',
   INVALID_CARDS: 'Cartes invalides.',

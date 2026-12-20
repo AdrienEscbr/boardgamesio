@@ -40,7 +40,7 @@ export default function LobbySettings({ settings, disabled, update }) {
         <Switch icon="skip" label="Même valeur : on saute" checked={!!settings.skipEqual} onChange={toggle('skipEqual')} disabled={disabled} />
         <span className="hint">
           {settings.skipEqual
-            ? 'Poser la même valeur que la carte précédente fait sauter le tour du joueur suivant.'
+            ? 'Poser la même valeur que la carte précédente fait sauter le tour du joueur suivant, sauf s’il pose lui aussi cette valeur.'
             : 'On peut poser la même valeur, sans conséquence.'}
         </span>
       </div>

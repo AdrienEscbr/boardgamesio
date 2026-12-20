@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  act, actorOf, advance, countRanks, createDeck, createGame, exchangesFor, finalOrder, nextSeat, playableRanks, roleOf, timeoutAction, viewFor,
+  act, actorOf, advance, countRanks, createDeck, createGame, exchangesFor, finalOrder, afterLay, nextSeat, playableRanks, roleOf, timeoutAction, viewFor,
 } from '../src/engine/index.js';
 import { createPresidioPlugin } from '../src/server/index.js';
 
@@ -45,8 +45,10 @@ test('rules: playable ranks, next seat, titles, exchanges, final order', () => {
   assert.deepEqual(playableRanks(counts, { rank: 9, size: 1 }), [9, 15], 'the same rank may be laid');
   assert.deepEqual(playableRanks(counts, { rank: 4, size: 2 }), [15]);
   assert.equal(nextSeat([true, true, true], 0, 0), 1);
-  assert.equal(nextSeat([true, true, true], 0, 0, true), 2);
-  assert.equal(nextSeat([true, true, false], 0, 0, true), -1, 'the only one left to answer is skipped');
+  assert.deepEqual(afterLay([true, true, true], 0, true, () => false), { seat: 2, exact: false, skipped: 1 });
+  assert.deepEqual(afterLay([true, true, true], 0, true, () => true), { seat: 1, exact: true, skipped: -1 });
+  assert.deepEqual(afterLay([true, true, false], 0, true, () => false), { seat: -1, exact: false, skipped: 1 }, 'the only one left to answer is skipped');
+  assert.deepEqual(playableRanks(counts, { rank: 9, size: 1, exact: true }), [9], 'only the same rank');
   assert.equal(nextSeat([true, false, false], 2, 0), -1);
   assert.deepEqual([0, 1, 2].map((i) => roleOf(i, 3)), ['president', 'neutre', 'trou']);
   assert.deepEqual([0, 1, 2, 3, 4].map((i) => roleOf(i, 5)), ['president', 'vice', 'neutre', 'viceTrou', 'trou']);
@@ -94,6 +96,32 @@ test('the same rank makes the next player lose their turn, only with the option'
   play(plain, 'A', 'S5');
   play(plain, 'B', 'H5');
   assert.equal(plain.turn, 'C');
+});
+
+test('the next player holding the same rank may lay it, and only it, instead of being skipped', () => {
+  const game = rig(table(5, VARIANTS), { A: 'S6 S3', B: 'H6 S4', C: 'D6 S12 S13', D: 'S9 S10', E: 'C6 S11 S14' });
+  play(game, 'A', 'S6');
+  play(game, 'B', 'H6');
+  assert.equal(game.turn, 'C', 'C holds a six: not skipped');
+  assert.equal(viewFor(game, 'C').toBeat.exact, true);
+  refuses(game, () => play(game, 'C', 'S12'), 'MUST_MATCH');
+  play(game, 'C', 'D6');
+  assert.equal(game.turn, 'E', 'D holds no six: skipped');
+  assert.deepEqual(game.log.filter((e) => e.type === 'skip').map((e) => e.playerId), ['D']);
+  assert.equal(game.exact, false, 'E plays freely');
+  play(game, 'E', 'S11');
+  assert.equal(game.turn, 'A');
+
+  const declined = rig(table(4, VARIANTS), { A: 'S6 S3', B: 'H6 S4', C: 'D6 S12', D: 'S9 S10' });
+  play(declined, 'A', 'S6');
+  play(declined, 'B', 'H6');
+  pass(declined, 'C');
+  assert.equal(declined.turn, 'D', 'C chose to lose their turn');
+  assert.equal(declined.players[2].passed, false, 'C stays in the trick');
+  play(declined, 'D', 'S9');
+  pass(declined, 'A');
+  pass(declined, 'B');
+  assert.equal(declined.turn, 'C');
 });
 
 test('a two closes the trick at once, only with the option', () => {

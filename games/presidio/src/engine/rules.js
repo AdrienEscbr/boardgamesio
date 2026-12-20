@@ -3,10 +3,14 @@
 
 import { TWO, countRanks } from './cards.js';
 
-/** Ranks that may be played on `trick` ({ rank, size }, or null to lead), lowest first. */
+/**
+ * Ranks that may be played on `trick` ({ rank, size, exact? }, or null to lead), lowest first.
+ * `exact`: only the same rank (option `skipEqual`, see `afterLay`).
+ */
 export function playableRanks(counts, trick) {
   const out = [];
-  for (let r = trick?.rank ?? 0; r < counts.length; r++) if (counts[r] >= (trick?.size ?? 1)) out.push(r);
+  const top = trick?.exact ? trick.rank : counts.length - 1;
+  for (let r = trick?.rank ?? 0; r <= top; r++) if (counts[r] >= (trick?.size ?? 1)) out.push(r);
   return out;
 }
 
@@ -32,18 +36,27 @@ export function closing(rank, size, beat, opts) {
  * @param {boolean[]} live  by seat
  * @param {number} from     the seat that just acted
  * @param {number} poser    the seat that laid the last cards
- * @param {boolean} skip    the next player loses their turn (same rank laid, option `skipEqual`)
  */
-export function nextSeat(live, from, poser, skip = false) {
+export function nextSeat(live, from, poser) {
   const n = live.length;
-  let skipping = skip;
   for (let i = 1; i <= n; i++) {
     const seat = (from + i) % n;
-    if (seat === poser || !live[seat]) continue;
-    if (skipping) { skipping = false; continue; }
-    return seat;
+    if (seat !== poser && live[seat]) return seat;
   }
   return -1;
+}
+
+/**
+ * Who plays after `from` laid cards: `{ seat, exact, skipped }`, seat -1 when the trick is over.
+ * With `same` (the same rank laid as before, option `skipEqual`), the next player may answer
+ * only with that rank: holding enough of it (`canMatch(seat)`), they get the turn, limited to it
+ * (`exact`); otherwise they lose their turn (`skipped`) and the one after plays freely.
+ */
+export function afterLay(live, from, same, canMatch) {
+  const next = nextSeat(live, from, from);
+  if (!same || next < 0) return { seat: next, exact: false, skipped: -1 };
+  if (canMatch(next)) return { seat: next, exact: true, skipped: -1 };
+  return { seat: nextSeat(live.map((l, i) => l && i !== next), next, from), exact: false, skipped: next };
 }
 
 /** The first seat with cards from `seat` (included), clockwise: who leads the next trick. */

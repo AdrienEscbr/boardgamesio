@@ -38,7 +38,7 @@ export default function RulesSheet({ open, onClose, settings }) {
         </section>
         <section>
           <h3>Même valeur{on(settings?.skipEqual)}</h3>
-          <p>Poser la même valeur que les cartes du dessus fait <strong>sauter le tour</strong> du joueur suivant. Il reste dans le pli.</p>
+          <p>Poser la même valeur que les cartes du dessus fait <strong>sauter le tour</strong> du joueur suivant, sauf s’il pose lui aussi <strong>cette valeur, et seulement elle</strong> : c’est alors au suivant de suivre ou d’être sauté. Un joueur sauté reste dans le pli.</p>
         </section>
         <section>
           <h3>Le 2 ferme le pli{on(settings?.twoCloses)}</h3>
