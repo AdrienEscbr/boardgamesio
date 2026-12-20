@@ -6,7 +6,7 @@
 //           everyone, and keeps the move that finishes best on average
 
 import { ACE, LOWEST, TWO, countRanks, createDeck, rankOf, shuffle } from './cards.js';
-import { closing, leaderFrom, nextSeat, playableRanks, sameAfter } from './rules.js';
+import { afterLay, closing, leaderFrom, nextSeat, playableRanks, sameAfter } from './rules.js';
 
 /** Random deals tried by the hard robot for each decision. */
 const SAMPLES = 120;
@@ -17,7 +17,7 @@ const CONFIDENCE = 1.5;
  * The normal robot's move, on counts by rank: `{ rank, size }`, or null to pass.
  * @param {number[]} counts  my cards, by rank
  * @param {number} total     how many I hold
- * @param {{ rank: number, size: number, same: number } | null} trick  what to beat
+ * @param {{ rank: number, size: number, same: number, exact?: boolean } | null} trick  what to beat
  * @param {number} threat    cards held by the opponent closest to the end
  * @param {{ skipEqual?: boolean, twoCloses?: boolean, fourCloses?: boolean, noTwoFinish?: boolean }} opts
  */
@@ -47,7 +47,7 @@ export function pick(counts, total, trick, threat, opts) {
   const { rank, size } = trick;
   const late = total - size <= 4 || threat <= 2;
   let best = null;
-  for (let r = rank; r <= TWO; r++) {
+  for (let r = rank; r <= (trick.exact ? rank : TWO); r++) {
     if (counts[r] < size || dooms(r, size)) continue;
     if (total === size) return r === TWO && opts.noTwoFinish ? null : { rank: r, size };
     let cost = r - rank * 0.5;
@@ -67,14 +67,14 @@ export function pick(counts, total, trick, threat, opts) {
 function apply(s, move, me, opts) {
   const n = s.counts.length;
   const seat = s.turn;
-  let skip = false;
+  let same = false;
   let closes = false;
   if (move) {
     s.counts[seat][move.rank] -= move.size;
     s.left[seat] -= move.size;
     closes = closing(move.rank, move.size, s.trick, opts) !== null;
-    skip = opts.skipEqual && s.trick?.rank === move.rank;
-    s.trick = { ...move, same: sameAfter(move.rank, move.size, s.trick) };
+    same = opts.skipEqual && s.trick?.rank === move.rank;
+    s.trick = { rank: move.rank, size: move.size, same: sameAfter(move.rank, move.size, s.trick) };
     s.poser = seat;
     if (!s.left[seat]) {
       const fault = opts.noTwoFinish && move.rank === TWO;
@@ -83,10 +83,19 @@ function apply(s, move, me, opts) {
       else s.finished += 1;
       if (s.finished + s.faults >= n - 1) return s.finished; // only I still hold cards
     }
+  } else if (s.trick.exact) {
+    s.trick = { ...s.trick, exact: false }; // loses this turn only
   } else {
     s.passed[seat] = true;
   }
-  const next = closes ? -1 : nextSeat(s.left.map((l, i) => l > 0 && !s.passed[i]), seat, s.poser, skip);
+  const live = s.left.map((l, i) => l > 0 && !s.passed[i]);
+  let next;
+  if (closes) next = -1;
+  else if (move) {
+    const after = afterLay(live, seat, same, (x) => s.counts[x][move.rank] >= move.size);
+    next = after.seat;
+    if (after.exact) s.trick.exact = true;
+  } else next = nextSeat(live, seat, s.poser);
   if (next >= 0) {
     s.turn = next;
   } else {

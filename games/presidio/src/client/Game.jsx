@@ -113,7 +113,7 @@ function Palace({ room, readOnly = false, onExitBoard, local }) {
       if (e.type === 'deal') sound('palDeal');
       if (e.type === 'play') sound('palCard', 0.3);
       if (e.type === 'pass') sound('palPass');
-      if (e.type === 'skip') { sound('palSkip', 0.35); if (e.playerId === me) haptic('error'); }
+      if (e.type === 'skip') { sound('palSkip', 0.35); if (e.playerId === me && !e.declined) haptic('error'); }
       if (e.type === 'close') {
         if (e.why === 'four') sound('palFour', FOUR.gather / 1000 + 0.75);
         sound('palSweep', (e.why === 'four' ? FOUR.wait : SWEEP.wait) / 1000); if (e.playerId === me) haptic('success');
@@ -153,7 +153,7 @@ function Palace({ room, readOnly = false, onExitBoard, local }) {
   const [gift, setGift] = useState([]);
   useEffect(() => { setGift([]); setChoice(null); }, [v.round]);
   const counts = useMemo(() => countRanks(v.hand), [v.hand]);
-  const ranks = useMemo(() => new Set(playableRanks(counts, v.toBeat)), [counts, v.toBeat?.rank, v.toBeat?.size]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ranks = useMemo(() => new Set(playableRanks(counts, v.toBeat)), [counts, v.toBeat?.rank, v.toBeat?.size, v.toBeat?.exact]); // eslint-disable-line react-hooks/exhaustive-deps
   const leading = !v.toBeat;
   const legal = v.phase === 'play' && choice && ranks.has(choice.rank)
     ? { rank: choice.rank, size: v.toBeat?.size ?? Math.min(choice.size, counts[choice.rank]) }
@@ -220,7 +220,7 @@ function Palace({ room, readOnly = false, onExitBoard, local }) {
     if (why) return { tone: 'good', text: why === 'four' ? 'Carré complet : vous fermez le pli et rejouez.' : 'Le 2 ferme le pli : vous rejouez.' };
     if (v.skipEqual && v.toBeat?.rank === legal.rank) {
       const skipped = nextSeat(v.players.map((p) => p.count > 0 && !p.passed), mySeat, mySeat);
-      if (skipped >= 0) return { tone: 'good', text: `Même valeur : ${players[skipped].nickname} saute son tour.` };
+      if (skipped >= 0) return { tone: 'good', text: `Même valeur : ${players[skipped].nickname} doit suivre ou sauter son tour.` };
     }
     return null;
   };
@@ -257,6 +257,7 @@ function Palace({ room, readOnly = false, onExitBoard, local }) {
       if (effect) return <span className={`pi-msg--${effect.tone}`}>{effect.text}</span>;
       if (leading) return 'Entamez : une carte, une paire, un brelan ou un carré.';
       if (!v.canPlay) return <>Rien dans votre main contre {setName(v.toBeat.rank, v.toBeat.size)}.</>;
+      if (v.toBeat.exact) return <>Même valeur : suivez avec <strong>{setName(v.toBeat.rank, v.toBeat.size)}</strong> ou sautez votre tour.</>;
       return <>À battre : <strong>{setName(v.toBeat.rank, v.toBeat.size)}</strong></>;
     }
     if (meP.passed) return 'Vous avez passé, jusqu’au prochain pli.';
@@ -392,7 +393,7 @@ function Palace({ room, readOnly = false, onExitBoard, local }) {
                         ))}
                       </div>
                     ) : (
-                      <button type="button" className={`pi-btn pi-btn--pass${myTurn && !leading && !v.canPlay ? ' is-only' : ''}`} disabled={!v.canPass || !active || busy} onClick={doPass}>Passer</button>
+                      <button type="button" className={`pi-btn pi-btn--pass${myTurn && !leading && !v.canPlay ? ' is-only' : ''}`} disabled={!v.canPass || !active || busy} onClick={doPass}>{myTurn && v.toBeat?.exact ? 'Sauter' : 'Passer'}</button>
                     )}
                     <button type="button" className="pi-btn pi-btn--play" disabled={!myTurn || !legal || busy} onClick={doPlay}>
                       {legal ? `Poser ${setName(legal.rank, legal.size)}` : 'Poser'}

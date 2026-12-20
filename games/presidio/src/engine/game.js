@@ -13,12 +13,13 @@
 //   'reveal'    the round is over: titles and points; everyone `ready` (or `advance`)
 //   'over'      the game is finished
 //
-// Options: `skipEqual` (laying the same rank makes the next player lose their turn), `twoCloses`
+// Options: `skipEqual` (laying the same rank makes the next player lose their turn, unless they
+// lay that rank too, see `afterLay`), `twoCloses`
 // (a two ends the trick at once), `fourCloses` (so do the four cards of a rank, gathered in a
 // trick played by one or by two), `noTwoFinish` (finishing on a two puts the player last).
 
 import { OPENER, TWO, createDeck, rankOf, shuffle, sortHand } from './cards.js';
-import { canAnswer, closing, exchangesFor, finalOrder, leaderFrom, nextSeat, pointsFor, roleOf, sameAfter } from './rules.js';
+import { afterLay, canAnswer, closing, exchangesFor, finalOrder, leaderFrom, nextSeat, pointsFor, roleOf, sameAfter } from './rules.js';
 import { decide } from './bot.js';
 
 export class GameError extends Error {
@@ -41,11 +42,14 @@ const playerOf = (game, id) => game.players[seatOf(game, id)];
 /** Who may still answer in this trick, by seat. */
 const liveSeats = (game) => game.players.map((p) => p.hand.length > 0 && !p.passed);
 /**
- * What the next cards must beat, or null when leading: `{ rank, size, same }`, `same` being how
- * many cards of that rank the trick holds.
+ * What the next cards must beat, or null when leading: `{ rank, size, same, exact? }`, `same`
+ * being how many cards of that rank the trick holds, `exact` that only that rank may be laid.
  */
-const toBeat = (game) => game.trick.reduce((beat, { rank, cards }) => (
-  { rank, size: cards.length, same: sameAfter(rank, cards.length, beat) }), null);
+function toBeat(game) {
+  const beat = game.trick.reduce((b, { rank, cards }) => (
+    { rank, size: cards.length, same: sameAfter(rank, cards.length, b) }), null);
+  return beat && game.exact ? { ...beat, exact: true } : beat;
+}
 
 function log(game, event) {
   game.eventId += 1;
@@ -79,6 +83,7 @@ export function createGame({ playerIds, botIds = [], settings = {}, rng = Math.r
     exchange: [], // { from, to, count, received, given }: `from` got `received`, gives `given` back
     trick: [], // { playerId, cards, rank } laid on the table, first to last
     trickNumber: 0,
+    exact: false, // the player to move may only lay the same rank, or lose their turn (`skipEqual`)
     closedBy: null, // 'two' or 'four' when a rule ended the trick being swept
     played: [], // every card laid this round, public
     finished: [], // ids who finished, in order
@@ -107,7 +112,7 @@ function startRound(game, rng) {
   shuffle(createDeck(), rng).forEach((c, i) => game.players[seats[i % n]].hand.push(c));
   for (const p of game.players) p.hand = sortHand(p.hand);
   Object.assign(game, {
-    phase: 'deal', turn: null, exchange: [], trick: [], trickNumber: 0, closedBy: null, played: [], finished: [], faults: [], roundResult: null,
+    phase: 'deal', turn: null, exchange: [], trick: [], trickNumber: 0, exact: false, closedBy: null, played: [], finished: [], faults: [], roundResult: null,
   });
   log(game, { type: 'deal' });
 }
@@ -132,6 +137,7 @@ function afterDeal(game) {
 function startTrick(game, leaderId) {
   game.phase = 'play';
   game.trick = [];
+  game.exact = false;
   game.closedBy = null;
   game.trickNumber += 1;
   for (const p of game.players) p.passed = false;
@@ -140,6 +146,7 @@ function startTrick(game, leaderId) {
 
 function closeTrick(game, why = null) {
   game.closedBy = why;
+  game.exact = false;
   game.phase = 'sweep';
   game.turn = null;
   log(game, { type: 'close', playerId: game.trick.at(-1).playerId, why });
@@ -151,11 +158,11 @@ function afterSweep(game) {
   startTrick(game, game.players[seat].id);
 }
 
-/** Passes the turn on from a seat, or closes the trick when nobody may answer. */
-function goOn(game, from, skip = false) {
-  const next = nextSeat(liveSeats(game), from, seatOf(game, game.trick.at(-1).playerId), skip);
-  if (next < 0) closeTrick(game);
-  else game.turn = game.players[next].id;
+/** Passes the turn on to a seat, or closes the trick when nobody may answer (-1). */
+function turnTo(game, seat, exact = false) {
+  game.exact = exact;
+  if (seat < 0) closeTrick(game);
+  else game.turn = game.players[seat].id;
 }
 
 function endRound(game) {
@@ -214,7 +221,8 @@ function finish(game) {
  * Actions, `{ type, ... }`:
  *   give { cards }   exchange: the Président (2 cards) or Vice-président (1) gives back
  *   play { cards }   my turn: cards of one rank
- *   pass             my turn, not when leading: out until the next trick
+ *   pass             my turn, not when leading: out until the next trick; when only the same
+ *                    rank may be laid (`exact`), loses this turn only
  *   ready            reveal: go on to the next round
  */
 export function act(game, playerId, action, { rng = Math.random } = {}) {
@@ -237,9 +245,13 @@ export function act(game, playerId, action, { rng = Math.random } = {}) {
     case 'pass':
       checkTurn(game, p);
       if (!game.trick.length) throw new GameError('MUST_LEAD');
-      p.passed = true;
-      log(game, { type: 'pass', playerId: p.id });
-      goOn(game, seatOf(game, p.id));
+      if (game.exact) {
+        log(game, { type: 'skip', playerId: p.id, declined: true });
+      } else {
+        p.passed = true;
+        log(game, { type: 'pass', playerId: p.id });
+      }
+      turnTo(game, nextSeat(liveSeats(game), seatOf(game, p.id), seatOf(game, game.trick.at(-1).playerId)));
       break;
     default:
       throw new GameError('INVALID_ACTION');
@@ -282,6 +294,7 @@ function play(game, p, cards) {
   const beat = toBeat(game);
   if (beat && cards.length !== beat.size) throw new GameError('WRONG_COUNT', { count: beat.size });
   if (beat && rank < beat.rank) throw new GameError('TOO_LOW');
+  if (beat?.exact && rank !== beat.rank) throw new GameError('MUST_MATCH', { rank: beat.rank });
 
   p.hand = without(p.hand, cards);
   game.trick.push({ playerId: p.id, cards: [...cards], rank });
@@ -302,13 +315,11 @@ function play(game, p, cards) {
     closeTrick(game, why);
     return;
   }
-  const seat = seatOf(game, p.id);
-  const skip = game.skipEqual && beat?.rank === rank;
-  if (skip) {
-    const skipped = nextSeat(liveSeats(game), seat, seat);
-    if (skipped >= 0) log(game, { type: 'skip', playerId: game.players[skipped].id, by: p.id });
-  }
-  goOn(game, seat, skip);
+  const same = game.skipEqual && beat?.rank === rank;
+  const holds = (s) => game.players[s].hand.filter((c) => rankOf(c) === rank).length >= cards.length;
+  const next = afterLay(liveSeats(game), seatOf(game, p.id), same, holds);
+  if (next.skipped >= 0) log(game, { type: 'skip', playerId: game.players[next.skipped].id, by: p.id });
+  turnTo(game, next.seat, next.exact);
 }
 
 /** After a pause: the deal, a trick left on the table, or the scores of a round. */
@@ -361,7 +372,7 @@ export function viewFor(game, viewerId) {
     trick: game.trick.map((t) => ({ ...t, cards: [...t.cards] })),
     trickNumber: game.trickNumber,
     closedBy: game.closedBy,
-    toBeat: toBeat(game),
+    toBeat: toBeat(game), // `exact`: only the same rank, or pass to lose this turn only
     canPass: myTurn && game.trick.length > 0,
     canPlay: myTurn && canAnswer(me.hand, toBeat(game)),
     played: [...game.played],
